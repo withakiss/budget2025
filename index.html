@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지방재정 세출예산 분석</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root { color-scheme: light; --ink: #010120; --line: rgba(0,0,0,.08); --muted: rgba(0,0,0,.55); --blue: #3f6fe8; --blue-d: #2f5bd6; --soft: #eaf0fc; --th: #f6f6fb; --neg: #8a4b08; --shadow: rgba(1,1,32,.1) 0 4px 10px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #000; font: 15px/1.4 Pretendard, Arial, sans-serif; letter-spacing: -0.01em; }
+header { padding: 20px 24px 0; max-width: 1280px; margin: 0 auto; }
+h1 { font-size: 24px; font-weight: 500; margin: 0 0 4px; color: var(--ink); letter-spacing: -0.02em; }
+.meta { font-size: 12px; color: var(--muted); }
+nav { display: flex; gap: 8px; margin: 16px 0 0; border-bottom: 1px solid var(--line); }
+nav a { padding: 10px 14px; font-size: 15px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+nav a.on { color: var(--ink); border-color: var(--ink); font-weight: 500; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px 24px 48px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+.filters label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; min-width: 150px; }
+button.reset { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.card { border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: var(--shadow); padding: 16px; min-width: 0; }
+.kpi .k { font-size: 12px; color: var(--muted); }
+.kpi .v { font-size: 30px; font-weight: 500; color: var(--ink); letter-spacing: -0.03em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.pos { color: var(--blue-d); } .neg { color: var(--neg); }
+.grid2 { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; font-weight: 500; margin: 0 0 12px; color: var(--ink); }
+.chartbox { position: relative; height: 420px; }
+.empty { display: none; color: var(--muted); font-size: 14px; padding: 40px 0; text-align: center; }
+.scroll { overflow: auto; max-height: 560px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px 8px; vertical-align: middle; }
+th:first-child, td:first-child { border-left: 0; }
+th { background: var(--th); font-weight: 500; text-align: center; position: sticky; top: 0; white-space: nowrap; }
+td { text-align: left; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th.sort button { font: inherit; font-weight: 500; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; } th.sort.on button::after { content: " ▼"; font-size: 12px; }
+.heat td.num { font-size: 12px; }
+details { margin-top: 16px; font-size: 13px; color: #333; }
+details summary { cursor: pointer; color: var(--ink); font-weight: 500; }
+details ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
+header, main { max-width: 1640px; }
+nav { align-items: center; }
+nav span.off { padding: 10px 14px; font-size: 15px; color: rgba(0,0,0,.3); }
+nav button { margin-left: auto; font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+.layout.closed { grid-template-columns: minmax(0, 1fr); } .layout.closed #panel { display: none; }
+#panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; }
+#panel h2 { margin: 0; }
+#p-form { display: flex; gap: 6px; }
+#p-q { flex: 1; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
+#p-form button { font: inherit; font-size: 14px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--ink); color: #fff; cursor: pointer; }
+.p-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.p-row select { min-width: 0; font-size: 12px; padding: 4px 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 0; background: var(--soft); color: var(--blue-d); cursor: pointer; }
+.chip.on { box-shadow: inset 0 0 0 1.5px #4a7cf0; }
+.ex { display: grid; gap: 4px; }
+.ex button { text-align: left; font: inherit; font-size: 13px; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer; }
+#p-status { font-size: 12px; } #p-status.ok { color: #17703a; } #p-status.no { color: var(--neg); }
+#p-list { list-style: none; margin: 0; padding: 0; overflow: auto; display: grid; gap: 8px; }
+#p-list li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+#p-list .t { font-weight: 500; color: var(--ink); font-size: 14px; }
+#p-list .m { color: var(--muted); font-size: 12px; margin-top: 2px; }
+#p-list .a { font-variant-numeric: tabular-nums; margin-top: 4px; }
+#p-list .w { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #dbe8fb; color: var(--blue-d); margin-right: 4px; }
+#p-list .l { margin-top: 6px; font-size: 12px; color: #333; background: var(--th); border-radius: 4px; padding: 4px 8px; }
+.about { line-height: 1.6; font-size: 14px; } .about h3 { font-size: 15px; font-weight: 500; margin: 16px 0 6px; }
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } #panel { position: static; max-height: none; } }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; font-size: 13px; }
+.tools label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+#b-crit label { display: inline-flex; gap: 4px; align-items: center; color: #000; font-size: 13px; margin-right: 8px; }
+.btn { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+tr.base td { background: #eaf0fc; font-weight: 500; }
+.note { font-size: 13px; color: #333; margin: 8px 0; }
+#biz-dlg { border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; width: min(900px, 94vw); max-height: 88vh; color: #000; background: #fff; box-shadow: var(--shadow); }
+#biz-dlg::backdrop { background: rgba(1,1,32,.25); }
+#biz-dlg h2 { font-size: 18px; font-weight: 500; margin: 0 0 4px; } #biz-dlg h3 { font-size: 14px; font-weight: 500; margin: 14px 0 6px; }
+#biz-dlg .m { font-size: 12px; color: var(--muted); }
+pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; background: var(--th); border-radius: 4px; padding: 8px 10px; max-height: 280px; overflow: auto; }
+#p-list li { cursor: pointer; } #p-list li:hover { border-color: #4a7cf0; }
+[hidden] { display: none !important; }
+#err { display: none; } #err.show { display: block; background: #fff3e0; color: #5c3a10; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>2025 지방자치단체 세출예산 분석</h1>
+  <div class="meta" id="meta">-</div>
+  <nav>
+    <a href="#overview" data-tab="overview" class="on">개요</a>
+    <span class="off" title="준비 중">탐색기</span>
+    <a href="#bench" data-tab="bench">벤치마킹</a>
+    <a href="#unit" data-tab="unit">단가 비교</a>
+    <a href="#about" data-tab="about">데이터 안내</a>
+    <button type="button" id="p-toggle" aria-controls="panel" aria-expanded="true">사례 검색 접기</button>
+  </nav>
+</header>
+<main>
+  <div id="err"></div>
+  <div class="filters">
+    <label>광역<select id="f-upper"><option value="">전체</option></select></label>
+    <label>유형<select id="f-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
+    <label>회계<select id="f-acct"><option value="">전체</option><option>일반회계</option><option>기타특별회계</option><option>공기업특별회계</option><option>기금</option></select></label>
+    <label>인구<select id="f-pop"><option value="">전체</option><option value="lt5">5만 미만</option><option value="5to10">5만~10만</option><option value="10to50">10만~50만</option><option value="ge50">50만 이상</option></select></label>
+    <button class="reset" id="reset" type="button">초기화</button>
+  </div>
+  <div class="layout" id="layout">
+  <div class="content">
+  <section data-tab="overview">
+  <section class="kpis">
+    <div class="card kpi"><div class="k">당초예산 (본예산)</div><div class="v" id="k-bon">-</div><div class="s" id="k-bon-s">-</div></div>
+    <div class="card kpi"><div class="k">최종예산 (본예산 + 전 차수 증감)</div><div class="v" id="k-fin">-</div><div class="s" id="k-fin-s">-</div></div>
+    <div class="card kpi"><div class="k">추경 증감률</div><div class="v" id="k-chg">-</div><div class="s" id="k-chg-s">-</div></div>
+    <div class="card kpi"><div class="k">결산집행률 (365 결산 ÷ 365 최종)</div><div class="v" id="k-exe">-</div><div class="s" id="k-exe-s">-</div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2 id="t-scale">시도별 최종예산 (유형별)</h2><div class="chartbox"><canvas id="c-scale" role="img" aria-label="시도별 최종예산 가로 막대그래프. 정확한 값은 아래 자치단체별 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
+    <div class="card"><h2>분야별 최종예산 비중</h2><div class="chartbox"><canvas id="c-field" role="img" aria-label="분야별 최종예산 비중 가로 막대그래프. 정확한 비중은 아래 시도×분야 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
+    <h2>시도 × 분야 최종예산 비중 (행 = 100%)</h2>
+    <div class="scroll"><table class="heat" id="heat"></table></div>
+  </section>
+  <section class="card">
+    <h2 id="t-table" style="display:inline-block">자치단체별</h2> <button type="button" class="chip" id="laf-csv">CSV 내려받기</button>
+    <div class="scroll"><table id="laf"></table></div>
+    <details>
+      <summary>지방재정365 공시값과 다른 이유</summary>
+      <ul>
+        <li>최종예산은 예산서 원천의 본예산에 이후 모든 차수(추경·간주·기금계획변경 등)의 증감액을 더한 값입니다. 2025년 243곳 중 147곳이 365 최종예산액과 원 단위까지 같습니다.</li>
+        <li>당초 세출총계는 365보다 1.27% 적고, 대부분은 공기업특별회계(원천 12.6조, 365 18.9조)에서 생깁니다. 원인은 아직 확인 중입니다.</li>
+        <li>결산집행률은 365의 세출결산 총계를 365 최종예산액으로 나눈 값입니다. 회계별 365 최종예산이 없어 회계를 고르면 표시하지 않습니다.</li>
+        <li>원천에서 경남본청·양산시·합천군·제주본청 4곳은 e호조 코드로 들어와 365 코드로 바꿨습니다.</li>
+      </ul>
+    </details>
+  </section>
+  </section>
+  <section data-tab="bench" class="card" hidden>
+    <h2>벤치마킹 — 비슷한 자치단체와 1인당 금액 비교</h2>
+    <div class="tools">
+      <label>기준 자치단체<select id="b-base"></select></label>
+      <label>분야<select id="b-fld"><option value="">전체</option></select></label>
+      <div><div class="m" style="font-size:12px;color:var(--muted)">비슷함의 기준</div><div id="b-crit">
+        <label><input type="checkbox" value="type">같은 유형</label><label><input type="checkbox" value="pop">인구</label>
+        <label><input type="checkbox" value="size">재정규모</label><label><input type="checkbox" value="fi">재정자립도</label></div></div>
+      <label>허용 범위<select id="b-tol"><option value="0.2">±20%</option><option value="0.3">±30%</option><option value="0.5">±50%</option></select></label>
+      <label>단체 더하기<select id="b-add"><option value="">선택</option></select></label>
+      <button type="button" class="btn" id="b-reset">조정 되돌리기</button>
+      <button type="button" class="btn" id="b-csv">CSV 내려받기</button>
+    </div>
+    <div class="note" id="b-rule"></div>
+    <div class="note" id="b-stats"></div>
+    <div class="scroll"><table id="b-table"></table></div>
+    <p class="note">비교 단체가 3곳보다 적으면 허용 범위를 20%p 넓힙니다. 1인당 = 최종예산 ÷ 인구(지방재정365 2025). 시도 본청 인구는 시도 전체 인구입니다.</p>
+  </section>
+  <section data-tab="unit" class="card" hidden>
+    <h2>단가 비교 — 산출근거 계산식의 단가</h2>
+    <form class="tools" id="u-form">
+      <label>사업명·산출근거 낱말<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;min-width:280px"></label>
+      <label>유형<select id="u-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
+      <button type="submit" class="btn">찾기</button>
+      <button type="button" class="btn" id="u-csv">CSV 내려받기</button>
+    </form>
+    <div class="note" id="u-msg">계산식(예: 200,000원 × 12월 × 50명)의 첫 금액을 단가로, 곱하는 항목의 단위 묶음(예: 명·월)이 같은 것끼리 비교합니다. 본예산 기준.</div>
+    <div class="scroll"><table id="u-groups"></table></div>
+    <div class="scroll" style="margin-top:12px"><table id="u-items"></table></div>
+  </section>
+  <section data-tab="about" class="card about" hidden>
+    <h2>데이터 안내</h2>
+    <h3>출처</h3>
+    <ul>
+      <li>자치단체 세출예산서 원천(2025, 2026-11-26 추출): 243개 자치단체, 산출근거 397만 줄, 세부사업 467,424개.</li>
+      <li>지방재정365(lofin365.go.kr, 행정안전부): 최종예산액(HEDFC), 세출결산(AJGCF), 인구수(HCDIB). 2026-11-27 받음.</li>
+    </ul>
+    <h3>기준</h3>
+    <ul>
+      <li><b>당초</b> = 본예산(차수 1000)의 산출근거 1단계 금액 합.</li>
+      <li><b>최종</b> = 본예산 + 이후 모든 차수(추경·간주·기금계획변경 등)의 증감액 합.</li>
+      <li><b>결산</b> = 지방재정365 세출결산. 세부사업별 결산은 원천에 없어 보여 주지 않습니다.</li>
+      <li>금액 단위는 원이며, 화면에는 조·억으로 줄여 보이고 마우스를 올리면 원 단위가 보입니다.</li>
+      <li>인구 구간은 지방재정365 인구수 기준입니다. 시도 본청은 시도 전체 인구입니다.</li>
+    </ul>
+    <h3>사례 검색</h3>
+    <ul>
+      <li>사업명과 산출근거를 뜻으로 찾습니다(검색 서버, 모델 embeddinggemma-2). 서버에 연결되지 않으면 사업명에 낱말이 들어간 사업만 찾습니다.</li>
+      <li>질문 내용과 접속 주소는 저장하지 않습니다. 한 사람당 분당 20회, 하루 500회까지 쓸 수 있습니다.</li>
+    </ul>
+  </section>
+  </div>
+  <aside id="panel" class="card" aria-label="사례 검색">
+    <h2>사례 검색 — 다른 자치단체는?</h2>
+    <form id="p-form" role="search">
+      <input id="p-q" maxlength="500" placeholder="예: 청년 월세 지원, 산불 감시 드론" aria-label="검색할 사업이나 내용">
+      <button type="submit">검색</button>
+    </form>
+    <div class="p-row">위쪽 광역·유형·인구 조건을 따릅니다 · 분야 <select id="p-fld" aria-label="분야"><option value="">전체</option></select></div>
+    <div id="p-status">○ 검색 서버 확인 중…</div>
+    <div id="p-examples">
+      <div class="chips" role="tablist" id="p-ex-tabs"></div>
+      <div class="ex" id="p-ex-list"></div>
+    </div>
+    <div class="p-row" id="p-head" hidden><span id="p-total"></span><select id="p-sort" aria-label="정렬"><option value="score">관련도순</option><option value="fin">최종예산순</option></select><button type="button" class="chip" id="p-csv">CSV</button></div>
+    <ol id="p-list"></ol>
+  </aside>
+  </div>
+</main>
+<dialog id="biz-dlg" aria-label="사업 상세"><button type="button" class="btn" id="biz-close" style="float:right">닫기</button><div id="biz-body"></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
