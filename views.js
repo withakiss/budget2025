@@ -30,14 +30,17 @@ function benchmark(D, baseCode, opt = {}) {
   if (opt.peers && opt.peers.length) {
     peers = L.filter((l) => opt.peers.includes(l.code) && l.code !== base.code); rule = "직접 지정";
   } else {
-    const crit = opt.crit && opt.crit.length ? opt.crit : ["type", "pop"];
+    const want = opt.crit && opt.crit.length ? opt.crit : ["type", "pop"];
+    const skipped = want.filter((k) => k !== "type" && base[k] == null); // 기준 단체 값이 없으면 그 기준은 뺌
+    const crit = want.filter((k) => !skipped.includes(k));
     const near = (k, l, t) => base[k] != null && l[k] != null && Math.abs(l[k] - base[k]) <= base[k] * t + 1e-9;
     for (const t of [tol, Math.min(1, tol + 0.2)]) {
       tol = t;
       peers = L.filter((l) => l.code !== base.code && (!crit.includes("type") || l.type === base.type) && ["pop", "size", "fi"].every((k) => !crit.includes(k) || near(k, l, t)));
       if (peers.length >= 3) break;
     }
-    rule = `${crit.map((k) => ({ type: "같은 유형", pop: "인구", size: "재정규모", fi: "재정자립도" })[k]).join("·")} ±${Math.round(tol * 100)}%`;
+    const nm = (k) => ({ type: "같은 유형", pop: "인구", size: "재정규모", fi: "재정자립도" })[k];
+    rule = `${crit.map(nm).join("·") || "전체"} ±${Math.round(tol * 100)}%` + (skipped.length ? ` (기준 단체에 ${skipped.map(nm).join("·")} 값이 없어 그 기준은 뺌)` : "");
   }
   const rows = [base, ...peers].map((l) => ({ ...l, isBase: l === base, pc: l.pop ? Math.round(l.val / l.pop) : null }));
   const xs = rows.filter((r) => !r.isBase && r.pc != null).map((r) => r.pc).sort((a, b) => a - b);
@@ -63,7 +66,7 @@ else (() => {
   };
   async function api(path) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
-    try { const r = await fetch(API + path, { signal: c.signal }); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+    try { const r = await fetch(API + path, { signal: c.signal }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.server = true; throw e; } return j; }
     finally { clearTimeout(t); }
   }
 
@@ -84,7 +87,8 @@ else (() => {
         <p class="m">결산(집행액)은 원천에 없어 보여 주지 않습니다.</p>
         <button type="button" class="chip" id="biz-similar">이 사업, 다른 곳은?</button>`;
       $("biz-similar").onclick = () => { dlg.close(); setParams({ q: d.business }); };
-    } catch {
+    } catch (e) {
+      if (e.server) { box.innerHTML = `<p>${esc(e.message)}</p>`; return; }
       const B = window.BIZ, C = B && B.cols;
       box.innerHTML = C ? `<h2>${esc(B.names[C.name[id]])}</h2><p>당초 ${short(C.bon[id])} → 최종 ${short(C.fin[id])}</p><p class="m">검색 서버에 연결되지 않아 상세(차수·통계목·산출근거)를 보여 줄 수 없습니다.</p>`
         : "검색 서버에 연결되지 않아 상세를 보여 줄 수 없습니다.";
@@ -104,6 +108,7 @@ else (() => {
     document.querySelectorAll("#b-crit input").forEach((c) => (c.checked = s.crit.includes(c.value)));
     if (!D.lafs.some((l) => l[0] === s.base)) s.base = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     if (s.fld && !D.fields.some((f) => f[0] === s.fld)) s.fld = "";
+    $("b-base").value = s.base; $("b-fld").value = s.fld; // 바로잡은 값을 선택 상자에도
     let r = benchmark(D, s.base, { crit: s.crit, tol: s.tol, fld: s.fld });
     if (excluded.size || added.length) {
       const codes = r.rows.filter((x) => !x.isBase && !excluded.has(x.code)).map((x) => x.code).concat(added);
@@ -144,7 +149,7 @@ else (() => {
     $("u-msg").textContent = "찾는 중…"; $("u-groups").innerHTML = ""; $("u-items").innerHTML = "";
     const qs = new URLSearchParams({ q, ...(units ? { units } : {}), ...($("u-type").value ? { type: $("u-type").value } : {}) });
     try { unitLast = await api(`/api/unit_costs?${qs}`); }
-    catch (e) { $("u-msg").textContent = `단가 서버에 연결하지 못했습니다(${e.message}).`; return; }
+    catch (e) { $("u-msg").textContent = e.server ? e.message : "단가 서버에 연결하지 못했습니다. 잠시 후 다시 해 주세요."; return; }
     const u = unitLast;
     if (!u.items?.length) { $("u-msg").textContent = u.note || "결과 없음"; return; }
     $("u-msg").textContent = `'${q}' 단가 식 ${fmt(u.item_count)}건 (낱말 ${esc((u.words_used || []).join(' '))}) (단위: ${esc(u.shown_units)}) · ${esc(u.note)}`;

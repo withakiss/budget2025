@@ -37,7 +37,8 @@ th:first-child, td:first-child { border-left: 0; }
 th { background: var(--th); font-weight: 500; text-align: center; position: sticky; top: 0; white-space: nowrap; }
 td { text-align: left; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-th.sort button { font: inherit; font-weight: 500; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; } th.sort.on button::after { content: " ▼"; font-size: 12px; }
+th.sort button { font: inherit; font-weight: 500; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; } th.sort[aria-sort=descending] button::after { content: " ▼"; font-size: 12px; } th.sort[aria-sort=ascending] button::after { content: " ▲"; font-size: 12px; }
+.empty-cell { color: var(--muted); text-align: center; padding: 24px; }
 .heat td.num { font-size: 12px; }
 details { margin-top: 16px; font-size: 13px; color: #333; }
 details summary { cursor: pointer; color: var(--ink); font-weight: 500; }

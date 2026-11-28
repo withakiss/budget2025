@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const TYPES = ["광역", "시", "군", "구"];
 const TYPE_COLOR = { 광역: "#2f5bd6", 시: "#6f93f0", 군: "#bdbbff", 구: "#a9b4c8" };
-let D, charts = {}, sortKey = "fin";
+let D, charts = {}, sortKey = "fin", sortDir = 1; // sortDir 1 = 큰 순, -1 = 작은 순
 
 const won = (v) => (v == null ? "-" : v.toLocaleString("ko-KR") + "원");
 function short(v) {
@@ -13,7 +13,11 @@ function short(v) {
   if (a >= 1e4) return Math.round(v / 1e4).toLocaleString("ko-KR") + "만";
   return v.toLocaleString("ko-KR") + "원";
 }
-const pct = (v, sign) => (v == null || !isFinite(v) ? "-" : (sign && v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
+const r1 = (v) => Math.round(v * 1000) / 10; // 백분율 소수 한 자리로 반올림한 값(부호·색은 이것으로 정함)
+const pct = (v, plus) => (v == null || !isFinite(v) ? "-" : (plus && r1(v) > 0 ? "+" : "") + (r1(v) === 0 ? 0 : r1(v)).toFixed(1) + "%");
+const sign = (v) => (v == null || !isFinite(v) || r1(v) === 0 ? "" : v > 0 ? "pos" : "neg");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ACCTS = ["일반회계", "기타특별회계", "공기업특별회계", "기금"];
 const ratio = (a, b) => (b ? a / b : null);
 
 // 주소 = #<탭>?upper=&type=&acct=&pop=&fld=&q= (패널과 함께 씀)
@@ -27,8 +31,9 @@ function setParams(obj) { // 주어진 값만 바꾸고 나머지는 둔다
   if (location.hash !== h) location.hash = h; else window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 function readState() {
-  const p = params();
-  return { upper: p.get("upper") || "", type: p.get("type") || "", acct: p.get("acct") || "", pop: POP[p.get("pop")] ? p.get("pop") : "" };
+  const p = params(), ok = (v, list) => (v && list.includes(v) ? v : ""); // 주소에 없는 값은 '전체'로
+  return { upper: D ? ok(p.get("upper"), D.lafs.map((l) => l[1])) : p.get("upper") || "", type: ok(p.get("type"), TYPES),
+           acct: ok(p.get("acct"), ACCTS), pop: POP[p.get("pop")] ? p.get("pop") : "" };
 }
 const writeState = (s) => setParams(s);
 const popOk = (n, key) => !key || (n != null && n >= POP[key][0] && n < POP[key][1]);
@@ -56,7 +61,7 @@ function aggregate(s) {
     const key = s.upper ? name : upper; // 광역을 고르면 그 안의 자치단체별로
     const sc = scale.get(key) || Object.fromEntries(TYPES.map((t) => [t, 0]));
     sc[type] += r.fin; scale.set(key, sc);
-    rows.push({ code, upper, name, type, bon: r.bon, fin: r.fin, chg: ratio(r.fin - r.bon, r.bon), f365: s.acct ? null : rf ?? null, s365: s.acct ? null : rs ?? null, exe: s.acct ? null : ratio(rs, rf) });
+    rows.push({ code, upper, name, type, bon: r.bon, fin: r.fin, chg: ratio(r.fin - r.bon, r.bon), f365: s.acct ? null : rf ?? null, s365: s.acct ? null : rs ?? null, exe: s.acct || rf == null || rs == null ? null : ratio(rs, rf) });
   }
   const n = per.size;
   return {
@@ -67,6 +72,7 @@ function aggregate(s) {
 }
 
 function bar(id, cfg) {
+  if (typeof Chart === "undefined") return;
   if (charts[id]) charts[id].destroy();
   charts[id] = new Chart($(id), cfg);
 }
@@ -89,7 +95,7 @@ function render() {
   $("k-bon-s").textContent = a.n ? `자치단체 ${a.n}곳` : "해당 자치단체 없음";
   $("k-fin").textContent = short(k.fin); $("k-fin").title = won(k.fin);
   $("k-fin-s").textContent = k.fin == null ? "-" : `증감 ${short(k.fin - k.bon)}`;
-  $("k-chg").textContent = pct(k.chg, true); $("k-chg").className = "v " + (k.chg > 0 ? "pos" : k.chg < 0 ? "neg" : "");
+  $("k-chg").textContent = pct(k.chg, true); $("k-chg").className = "v " + sign(k.chg);
   $("k-chg-s").textContent = "(최종 − 당초) ÷ 당초";
   $("k-exe").textContent = pct(k.exe);
   $("k-exe-s").textContent = s.acct ? "회계별 365 최종예산 없음" : k.exe == null ? "-" : `결산 ${short(k.s365)} / 최종 ${short(k.f365)}`;
@@ -116,30 +122,32 @@ function render() {
 
   // 히트맵
   const hr = [...a.heat.entries()].sort((x, y) => sum(y[1]) - sum(x[1]));
-  $("heat").innerHTML = !hr.length ? "<tr><td>-</td></tr>" :
-    `<tr><th>시도</th>${D.fields.map((f) => `<th>${f[1]}</th>`).join("")}</tr>` +
+  $("heat").innerHTML = !hr.length ? '<tr><td class="empty-cell">해당 자치단체 없음</td></tr>' :
+    `<tr><th>시도</th>${D.fields.map((f) => `<th>${esc(f[1])}</th>`).join("")}</tr>` +
     hr.map(([u, v]) => {
       const t = sum(v);
-      return `<tr><td style="white-space:nowrap">${u}</td>${v.map((x) => { const r = ratio(x, t); return `<td class="num" title="${won(x)}" style="background:rgba(63,111,232,${r ? Math.min(r * 2.5, 0.85).toFixed(2) : 0});color:${r > 0.25 ? "#fff" : "#000"}">${r ? (r * 100).toFixed(1) : "-"}</td>`; }).join("")}</tr>`;
+      return `<tr><td style="white-space:nowrap">${esc(u)}</td>${v.map((x) => { const r = ratio(x, t); return `<td class="num" title="${won(x)}" style="background:rgba(63,111,232,${r ? Math.min(r * 2.5, 0.85).toFixed(2) : 0});color:${r > 0.25 ? "#fff" : "#000"}">${r ? (r * 100).toFixed(1) : "-"}</td>`; }).join("")}</tr>`;
     }).join("");
 
   // 자치단체 표
-  const rows = a.rows.sort((x, y) => (y[sortKey] ?? -Infinity) - (x[sortKey] ?? -Infinity));
+  const rows = a.rows.sort((x, y) => sortDir * ((y[sortKey] ?? -Infinity) - (x[sortKey] ?? -Infinity)));
   $("t-table").textContent = `자치단체별 (${rows.length}곳)`;
   const cols = [["upper", "광역"], ["name", "자치단체"], ["type", "유형"], ["bon", "당초", 1], ["fin", "최종", 1], ["chg", "증감률", 1], ["f365", "365 최종", 1], ["s365", "365 결산", 1], ["exe", "집행률", 1]];
-  $("laf").innerHTML = `<tr>${cols.map(([k, t, n]) => (n ? `<th class="sort${k === sortKey ? " on" : ""}" aria-sort="${k === sortKey ? "descending" : "none"}"><button type="button" data-k="${k}">${t}</button></th>` : `<th>${t}</th>`)).join("")}</tr>` +
-    (rows.length ? rows.map((r) => `<tr><td>${r.upper}</td><td>${r.name}</td><td>${r.type}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${r.chg < 0 ? "neg" : ""}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
+  $("laf").innerHTML = `<tr>${cols.map(([k, t, n]) => (n ? `<th class="sort${k === sortKey ? " on" : ""}" aria-sort="${k === sortKey ? (sortDir > 0 ? "descending" : "ascending") : "none"}"><button type="button" data-k="${k}">${t}</button></th>` : `<th>${t}</th>`)).join("")}</tr>` +
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.upper)}</td><td>${esc(r.name)}</td><td>${esc(r.type)}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${sign(r.chg)}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
       : `<tr>${cols.map(() => "<td>-</td>").join("")}</tr>`);
 }
 const sum = (o) => (Array.isArray(o) ? o : Object.values(o)).reduce((x, y) => x + y, 0);
 
 async function main() {
+  const fail = (m) => { $("err").className = "show"; $("err").textContent = m; };
+  if (typeof Chart === "undefined") fail("차트 라이브러리(cdnjs)를 받지 못해 차트는 보이지 않습니다. 표와 검색은 그대로 쓸 수 있습니다.");
   try {
-    D = await (await fetch("data/overview.json")).json();
+    const r = await fetch("data/overview.json");
+    if (!r.ok) return fail(`데이터 파일을 받지 못했습니다(HTTP ${r.status}). 잠시 후 새로고침해 주세요.`);
+    D = await r.json();
   } catch (e) {
-    $("err").className = "show";
-    $("err").textContent = "데이터를 읽지 못했습니다. 파일을 직접 열었다면 로컬 서버로 여세요: python3 -m http.server -d site 8765";
-    return;
+    return fail("데이터를 읽지 못했습니다. 파일을 직접 열었다면 로컬 서버로 여세요: python3 -m http.server -d site 8765");
   }
   $("meta").textContent = `${D.meta.year}년 · 단위 ${D.meta.unit} · ${D.meta.source} · 생성 ${D.meta.generated}`;
   [...new Set(D.lafs.map((l) => l[1]))].sort().forEach((u) => $("f-upper").add(new Option(u, u)));
@@ -152,9 +160,8 @@ async function main() {
   $("laf-csv").onclick = () => { const a = aggregate(readState());
     downloadCsv("자치단체별.csv", [["코드", "광역", "자치단체", "유형", "당초(원)", "최종(원)", "증감률", "365 최종(원)", "365 결산(원)", "집행률"],
       ...a.rows.sort((x, y) => y.fin - x.fin).map((r) => [r.code, r.upper, r.name, r.type, r.bon, r.fin, r.chg == null ? "" : r.chg.toFixed(4), r.f365, r.s365, r.exe == null ? "" : r.exe.toFixed(4)])]); };
-  $("laf").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { sortKey = k; render(); } });
-  Chart.defaults.font.family = "Pretendard, Arial, sans-serif";
-  Chart.defaults.color = "#333";
+  $("laf").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { sortDir = k === sortKey ? -sortDir : 1; sortKey = k; render(); } });
+  if (typeof Chart !== "undefined") { Chart.defaults.font.family = "Pretendard, Arial, sans-serif"; Chart.defaults.color = "#333"; }
   window.addEventListener("hashchange", render);
   render();
 }
