@@ -84,6 +84,8 @@ tr.base td { background: #eaf0fc; font-weight: 500; }
 pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; background: var(--th); border-radius: 4px; padding: 8px 10px; max-height: 280px; overflow: auto; }
 #p-list li { cursor: pointer; } #p-list li:hover { border-color: #4a7cf0; }
 [hidden] { display: none !important; }
+tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
+#e-crumbs { font-size: 14px; margin: 4px 0 10px; } #e-crumbs a { color: var(--blue-d); text-decoration: none; }
 #err { display: none; } #err.show { display: block; background: #fff3e0; color: #5c3a10; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
 </style>
@@ -94,7 +96,7 @@ pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; 
   <div class="meta" id="meta">-</div>
   <nav>
     <a href="#overview" data-tab="overview" class="on">개요</a>
-    <span class="off" title="준비 중">탐색기</span>
+    <a href="#explore" data-tab="explore">탐색기</a>
     <a href="#bench" data-tab="bench">벤치마킹</a>
     <a href="#unit" data-tab="unit">단가 비교</a>
     <a href="#about" data-tab="about">데이터 안내</a>
@@ -140,6 +142,19 @@ pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; 
       </ul>
     </details>
   </section>
+  </section>
+  <section data-tab="explore" class="card" hidden>
+    <h2>탐색기 — 분야에서 세부사업까지</h2>
+    <div class="tools">
+      <label>자치단체<select id="e-gov"><option value="">전국(분야·부문 다음에 자치단체를 고름)</option></select></label>
+      <button type="button" class="btn" id="e-csv">CSV 내려받기</button>
+    </div>
+    <div id="e-crumbs" role="navigation" aria-label="현재 위치"></div>
+    <div class="note" id="e-total"></div>
+    <div class="chartbox" style="height:200px"><canvas id="e-chart" role="img" aria-label="현재 단계 하위 항목 최종예산 상위 20 막대그래프. 정확한 값은 아래 표에 있습니다."></canvas></div>
+    <div class="note" id="e-hint"></div>
+    <div class="scroll"><table id="e-table"></table></div>
+    <p class="note">위쪽 광역·유형·회계·인구 조건이 함께 적용됩니다. 정책·단위사업 이름은 자치단체마다 따로 지은 것이라, 자치단체를 고른 다음에 나눕니다.</p>
   </section>
   <section data-tab="bench" class="card" hidden>
     <h2>벤치마킹 — 비슷한 자치단체와 1인당 금액 비교</h2>
@@ -215,5 +230,6 @@ pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; 
 <script src="app.js"></script>
 <script src="views.js"></script>
 <script src="panel.js"></script>
+<script src="explorer.js"></script>
 </body>
 </html>
