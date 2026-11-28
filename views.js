@@ -51,7 +51,33 @@ function benchmark(D, baseCode, opt = {}) {
   return { base, rows, stats, rule, tol };
 }
 
-if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi };
+// 자치단체 한눈에(재정공시 예산기준 형식). 모두 당초예산(본예산) 기준, 유형평균 = 비교 단체 값의 평균(비율은 비율의 평균).
+function summarize(D, code, opt = {}) {
+  const li = D.lafs.findIndex((l) => l[0] === code);
+  if (li < 0) return null;
+  const b = benchmark(D, code, { crit: opt.crit || ["type", "pop"], tol: opt.tol || 0.3 });
+  const peers = b.rows.filter((r) => !r.isBase).map((r) => D.lafs.findIndex((l) => l[0] === r.code));
+  const L = D.lafs.length, zero = (n) => Array.from({ length: L }, () => new Array(n).fill(0));
+  const tot = new Array(L).fill(0), totF = new Array(L).fill(0), fld = zero(D.fields.length), fund = zero(D.funds.length), item = zero(D.items.length);
+  const ACC = ["일반회계", "공기업특별회계", "기타특별회계", "기금"], acc = zero(4), accF = zero(4);
+  for (const [l, a, f, bon, fin] of D.cells) { tot[l] += bon; totF[l] += fin; fld[l][f] += bon; acc[l][ACC.indexOf(a)] += bon; accF[l][ACC.indexOf(a)] += fin; }
+  for (const [l, k, bon] of D.fundCells) fund[l][k] += bon;
+  for (const [l, k, bon] of D.itemCells) item[l][k] += bon;
+  const mean = (f) => (peers.length ? peers.reduce((x, p) => x + f(p), 0) / peers.length : null);
+  const share = (m, k) => (l) => (tot[l] ? m[l][k] / tot[l] : 0);
+  const [, upper, name, type, pop] = D.lafs[li];
+  return {
+    base: { code, upper, name, type, pop }, total: tot[li], totalFinal: totF[li],
+    accts: ACC.map((n, k) => ({ name: n, bon: acc[li][k], fin: accF[li][k] })),
+    fields: D.fields.map(([c, n], k) => ({ code: c, name: n, val: fld[li][k], share: share(fld, k)(li), peerShare: mean(share(fld, k)) })),
+    funds: D.funds.map((n, k) => ({ name: n, val: fund[li][k], share: share(fund, k)(li), peerShare: mean(share(fund, k)) })),
+    items: D.items.map(([n, codes], k) => ({ name: n, codes, val: item[li][k], ratio: share(item, k)(li), peerRatio: mean(share(item, k)),
+      pc: pop ? item[li][k] / pop : null, peerPc: mean((l) => (D.lafs[l][4] ? item[l][k] / D.lafs[l][4] : 0)), peerVal: mean((l) => item[l][k]) })),
+    peers: { rule: b.rule, n: peers.length, codes: peers.map((l) => D.lafs[l][0]) },
+  };
+}
+
+if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -166,7 +192,46 @@ else (() => {
       ...unitLast.items.map((i) => [i.upper, i.government, i.business, i.text, i.detail, i.price, i.units, i.above_q3 ? "예" : ""])]);
   }
 
-  fetch("data/overview.json").then((r) => r.json()).then((o) => { D = o; initBench(); initUnit(); renderBench(); });
-  window.addEventListener("hashchange", renderBench);
+  // ── 한눈에 탭 ──
+  let sumLast = null;
+  function renderSummary() {
+    if (route() !== "summary" || !D) return;
+    let code = params().get("s_gov");
+    if (!D.lafs.some((l) => l[0] === code)) code = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
+    $("s-gov").value = code;
+    const m = (sumLast = summarize(D, code)), b = m.base;
+    $("s-rule").innerHTML = `${esc(b.upper)} ${esc(b.name)} · ${esc(b.type)} · 인구 ${fmt(b.pop)}명 · 유형평균: ${esc(m.peers.rule)} 자치단체 ${m.peers.n}곳 (<a href="#bench?base=${esc(code)}">벤치마킹에서 보기</a>)`;
+    const box = (k, v, cls = "") => `<div class="box ${cls}"><div class="k">${esc(k)}</div><div class="v" title="${won(v)}">${short(v)}</div></div>`;
+    $("s-sizes").innerHTML = box("예산규모(통합회계)", m.total, "total") + '<span class="op">=</span>' + m.accts.map((a) => box(a.name, a.bon)).join('<span class="op">+</span>')
+      + `<span class="note" style="margin-left:8px">최종예산 ${short(m.totalFinal)}</span>`;
+    const pair = (id, rows, label) => {
+      const top = rows.filter((r) => r.share > 0 || r.peerShare > 0).sort((x, y) => y.share - x.share).slice(0, 10);
+      bar(id, { type: "bar", data: { labels: top.map((r) => r[label]), datasets: [
+        { label: "우리", data: top.map((r) => +(r.share * 100).toFixed(1)), backgroundColor: "#2f5bd6" },
+        { label: "유형평균", data: top.map((r) => r.peerShare == null ? null : +(r.peerShare * 100).toFixed(1)), backgroundColor: "#a9b4c8" }] },
+        options: { indexAxis: "y", maintainAspectRatio: false, scales: { x: { ticks: { callback: (v) => v + "%" } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } },
+          plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${c.raw}%` } }, legend: { labels: { font: { size: 12 } } } } } });
+    };
+    pair("s-field", m.fields, "name"); pair("s-fund", m.funds, "name");
+    const cmp = (x) => { if (x.peerRatio == null || !x.peerRatio) return "-"; const d = x.ratio / x.peerRatio - 1;
+      return Math.abs(d) < 0.05 ? "비슷" : `<span class="${d > 0 ? "pos" : "neg"}">유형평균보다 ${d > 0 ? "높음" : "낮음"} ${pct(Math.abs(d))}</span>`; };
+    $("s-items").innerHTML = `<tr><th>공시항목</th><th>통계목</th><th>금액</th><th>세출 대비</th><th>유형평균 비율</th><th>1인당</th><th>유형평균 1인당</th><th>비교(세출 대비 비율)</th></tr>` +
+      m.items.map((x) => `<tr><td>${esc(x.name)}</td><td style="font-size:12px">${esc(x.codes.join(", "))}</td><td class="num" title="${won(x.val)}">${short(x.val)}</td>
+        <td class="num">${(x.ratio * 100).toFixed(2)}%</td><td class="num">${x.peerRatio == null ? "-" : (x.peerRatio * 100).toFixed(2) + "%"}</td>
+        <td class="num">${x.pc == null ? "-" : fmt(Math.round(x.pc)) + "원"}</td><td class="num">${x.peerPc == null ? "-" : fmt(Math.round(x.peerPc)) + "원"}</td><td>${cmp(x)}</td></tr>`).join("");
+  }
+  function initSummary() {
+    [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("s-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
+    $("s-gov").onchange = () => setParams({ s_gov: $("s-gov").value });
+    $("s-csv").onclick = () => { const m = sumLast; if (!m) return;
+      downloadCsv(`한눈에_${m.base.name}.csv`, [["구분", "항목", "금액(원)", "우리 비율", "유형평균 비율", "1인당(원)", "유형평균 1인당(원)"],
+        ...m.accts.map((a) => ["예산규모", a.name, a.bon, "", "", "", ""]),
+        ...m.fields.map((f) => ["분야", f.name, f.val, f.share, f.peerShare, "", ""]),
+        ...m.funds.map((f) => ["세출 재원", f.name, f.val, f.share, f.peerShare, "", ""]),
+        ...m.items.map((x) => ["공시항목", x.name, x.val, x.ratio, x.peerRatio, x.pc == null ? "" : Math.round(x.pc), x.peerPc == null ? "" : Math.round(x.peerPc)])]); };
+  }
+
+  fetch("data/overview.json").then((r) => r.json()).then((o) => { D = o; initBench(); initUnit(); initSummary(); renderBench(); renderSummary(); });
+  window.addEventListener("hashchange", () => { renderBench(); renderSummary(); });
   $("biz-close").onclick = () => $("biz-dlg").close();
 })();
