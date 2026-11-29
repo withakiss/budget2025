@@ -87,18 +87,19 @@ function render() {
   const r = route();
   document.querySelectorAll("nav a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
+  document.querySelector(".filters").hidden = ["summary", "bench", "unit", "about"].includes(r); // 이 탭들은 공통 조건을 안 쓴다
   const s = readState();
   $("f-upper").value = s.upper; $("f-type").value = s.type; $("f-acct").value = s.acct; $("f-pop").value = s.pop;
   if (r !== "overview") return;
   const a = aggregate(s), k = a.kpi;
   $("k-bon").textContent = short(k.bon); $("k-bon").title = won(k.bon);
-  $("k-bon-s").textContent = a.n ? `자치단체 ${a.n}곳` : "해당 자치단체 없음";
+  $("k-bon-s").textContent = a.n ? `자치단체 ${a.n}개` : "해당 자치단체 없음";
   $("k-fin").textContent = short(k.fin); $("k-fin").title = won(k.fin);
   $("k-fin-s").textContent = k.fin == null ? "-" : `증감 ${short(k.fin - k.bon)}`;
   $("k-chg").textContent = pct(k.chg, true); $("k-chg").className = "v " + sign(k.chg);
-  $("k-chg-s").textContent = "(최종 − 당초) ÷ 당초";
+  $("k-chg-s").textContent = "";
   $("k-exe").textContent = pct(k.exe);
-  $("k-exe-s").textContent = s.acct ? "회계별 365 최종예산 없음" : k.exe == null ? "-" : `결산 ${short(k.s365)} / 최종 ${short(k.f365)}`;
+  $("k-exe-s").textContent = s.acct ? "회계별 자료 없음" : k.exe == null ? "-" : `결산 ${short(k.s365)} / 최종 ${short(k.f365)}`;
 
   // 규모 차트
   const sc = [...a.scale.entries()].sort((x, y) => sum(y[1]) - sum(x[1]));
@@ -131,25 +132,25 @@ function render() {
 
   // 자치단체 표
   const rows = a.rows.sort((x, y) => sortDir * ((y[sortKey] ?? -Infinity) - (x[sortKey] ?? -Infinity)));
-  $("t-table").textContent = `자치단체별 (${rows.length}곳)`;
+  $("t-table").textContent = `자치단체별 (${rows.length}개)`;
   const cols = [["upper", "광역"], ["name", "자치단체"], ["type", "유형"], ["bon", "당초", 1], ["fin", "최종", 1], ["chg", "증감률", 1], ["f365", "365 최종", 1], ["s365", "365 결산", 1], ["exe", "집행률", 1]];
   $("laf").innerHTML = `<tr>${cols.map(([k, t, n]) => (n ? `<th class="sort${k === sortKey ? " on" : ""}" aria-sort="${k === sortKey ? (sortDir > 0 ? "descending" : "ascending") : "none"}"><button type="button" data-k="${k}">${t}</button></th>` : `<th>${t}</th>`)).join("")}</tr>` +
-    (rows.length ? rows.map((r) => `<tr><td>${esc(r.upper)}</td><td><a href="#summary?s_gov=${esc(r.code)}" title="이 자치단체 한눈에 보기">${esc(r.name)}</a> <a href="#explore?e_gov=${esc(r.code)}" title="탐색기에서 보기" style="font-size:12px">탐색</a></td><td>${esc(r.type)}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${sign(r.chg)}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.upper)}</td><td><a href="#summary?s_gov=${esc(r.code)}" title="이 자치단체 한눈에 보기">${esc(r.name)}</a></td><td>${esc(r.type)}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${sign(r.chg)}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
       : `<tr>${cols.map(() => "<td>-</td>").join("")}</tr>`);
 }
 const sum = (o) => (Array.isArray(o) ? o : Object.values(o)).reduce((x, y) => x + y, 0);
 
 async function main() {
   const fail = (m) => { $("err").className = "show"; $("err").textContent = m; };
-  if (typeof Chart === "undefined") fail("차트 라이브러리(cdnjs)를 받지 못해 차트는 보이지 않습니다. 표와 검색은 그대로 쓸 수 있습니다.");
+  if (typeof Chart === "undefined") fail("차트를 불러오지 못했습니다. 표와 검색은 그대로 쓸 수 있습니다.");
   try {
     const r = await fetch("data/overview.json");
-    if (!r.ok) return fail(`데이터 파일을 받지 못했습니다(HTTP ${r.status}). 잠시 후 새로고침해 주세요.`);
+    if (!r.ok) return fail("데이터를 불러오지 못했습니다. 새로고침해 주세요.");
     D = await r.json();
   } catch (e) {
-    return fail("데이터를 읽지 못했습니다. 파일을 직접 열었다면 로컬 서버로 여세요: python3 -m http.server -d site 8765");
+    return fail("데이터를 불러오지 못했습니다. 새로고침해 주세요.");
   }
-  $("meta").textContent = `${D.meta.year}년 · 단위 ${D.meta.unit} · ${D.meta.source} · 생성 ${D.meta.generated}`;
+  $("meta").textContent = `${D.meta.year}년 · 단위 ${D.meta.unit}`;
   [...new Set(D.lafs.map((l) => l[1]))].sort().forEach((u) => $("f-upper").add(new Option(u, u)));
   const onF = () => writeState({ upper: $("f-upper").value, type: $("f-type").value, acct: $("f-acct").value, pop: $("f-pop").value });
   ["f-upper", "f-type", "f-acct", "f-pop"].forEach((id) => $(id).addEventListener("change", onF));

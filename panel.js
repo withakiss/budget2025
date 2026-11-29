@@ -35,7 +35,7 @@ else (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let B = null, server = false, last = null, lastKey = "";
 
-  const status = (ok, text) => { $("p-status").className = ok ? "ok" : "no"; $("p-status").textContent = text; };
+  const status = (text) => { $("p-status").hidden = !text; $("p-status").className = "no"; $("p-status").textContent = text; };
   async function timed(url, opt, ms) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
     try { return await fetch(url, { ...opt, signal: c.signal }); } finally { clearTimeout(t); }
@@ -46,10 +46,8 @@ else (() => {
   }
   async function health() {
     try {
-      const h = await (await timed(API + "/health", {}, 4000)).json();
-      server = true;
-      status(true, `● 뜻 검색 연결됨 · 사업명 ${h.names.toLocaleString()}개${h.calc ? ` · 산출근거 ${h.calc.toLocaleString()}개` : " (산출근거 준비 중)"}`);
-    } catch { server = false; status(false, "○ 뜻 검색 연결 안 됨 — 사업명에 낱말이 들어간 사업만 찾습니다"); }
+      server = (await timed(API + "/health", {}, 4000)).ok;
+    } catch { server = false; }
   }
 
   function filter() {
@@ -69,13 +67,14 @@ else (() => {
     let r = null;
     if (server) {
       try {
-        const res = await timed(API + "/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, filter: f, k: P_LIMIT }) }, 5000);
+        const res = await timed(API + "/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, filter: f, k: P_LIMIT }) }, 20000); // 첫 의미 검색은 모델을 올리느라 10초 넘게 걸린다(2026-11-29 11.3초)
         const j = await res.json();
-        if (res.ok) r = j; else status(false, `○ ${j.error || "검색 서버 오류"} — 낱말 검색 결과를 보여 줍니다`);
-      } catch { status(false, "○ 뜻 검색 응답 없음 — 사업명 낱말 검색 결과를 보여 줍니다"); }
+        if (res.ok) r = j;
+      } catch { /* 아래에서 사업명 검색으로 */ }
     }
     if (key !== lastKey) return; // 그사이 새 검색
     last = r || lexical(q, B, f);
+    status(r ? "" : "사업명으로 찾은 결과입니다");
     draw();
   }
   function draw() {
@@ -87,7 +86,6 @@ else (() => {
       return `<li data-b="${i}" tabindex="0" title="눌러서 상세 보기"><div class="t">${esc(l[1])} ${esc(l[2])} · ${esc(B.names[C.name[i]])}</div>
         <div class="m">단위 ${esc(B.ubiz[C.ubiz[i]])} · ${esc(F[C.fld[i]][1])}</div>
         <div class="a" title="당초 ${won(C.bon[i])} / 최종 ${won(C.fin[i])}">당초 ${short(C.bon[i])} → 최종 ${short(C.fin[i])}</div>
-        <div>${it.why.map((w) => `<span class="w">${esc(w)}에서 찾음</span>`).join("")}</div>
         ${it.lines.map((t) => `<div class="l">${esc(t)}</div>`).join("")}</li>`;
     }).join("");
   }
@@ -96,7 +94,7 @@ else (() => {
   const tabs = Object.keys(EX);
   const showEx = (k) => {
     $("p-ex-tabs").innerHTML = tabs.map((t) => `<button type="button" role="tab" class="chip${t === k ? " on" : ""}" aria-selected="${t === k}" data-t="${t}">${t}</button>`).join("");
-    $("p-ex-list").innerHTML = EX[k].map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)} 사례</button>`).join("");
+    $("p-ex-list").innerHTML = EX[k].map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("");
   };
   $("p-ex-tabs").onclick = (e) => e.target.dataset.t && showEx(e.target.dataset.t);
   $("p-ex-list").onclick = (e) => e.target.dataset.q && setParams({ q: e.target.dataset.q });
@@ -106,7 +104,7 @@ else (() => {
   $("p-sort").onchange = () => last && draw();
   $("p-list").onclick = (e) => { const li = e.target.closest("li[data-b]"); if (li) openBiz(+li.dataset.b); };
   $("p-list").onkeydown = (e) => { const li = e.target.closest("li[data-b]"); if (li && e.key === "Enter") openBiz(+li.dataset.b); };
-  $("p-csv").onclick = () => last && downloadCsv("사례검색.csv", [["광역", "자치단체", "세부사업", "단위사업", "분야", "당초(원)", "최종(원)", "찾은 곳", "산출근거"],
+  $("p-csv").onclick = () => last && downloadCsv("사례검색.csv", [["광역", "자치단체", "세부사업", "단위사업", "분야", "당초(원)", "최종(원)", "찾은 항목", "산출근거"],
     ...last.items.map((it) => { const C = B.cols, i = it.biz, l = B.lafs[C.laf[i]];
       return [l[1], l[2], B.names[C.name[i]], B.ubiz[C.ubiz[i]], B.fields[C.fld[i]][1], C.bon[i], C.fin[i], it.why.join("·"), it.lines.join(" / ")]; })]);
   $("p-toggle").onclick = () => {

@@ -60,8 +60,7 @@ else (() => {
       : `<a href="#" data-q='${esc(JSON.stringify(q))}'>${esc(t)}</a>`).join(" › ");
     const fl = [f.upper, f.type, f.acct, f.pop && { lt5: "인구 5만 미만", "5to10": "인구 5만~10만", "10to50": "인구 10만~50만", ge50: "인구 50만 이상" }[f.pop]].filter(Boolean);
     $("e-total").textContent = `${r.level}별 ${r.rows.length.toLocaleString()}개 · 세부사업 ${r.total.n.toLocaleString()}개 · 최종 ${short(r.total.fin)}${fl.length ? " · 조건: " + fl.join(", ") : ""}`;
-    $("e-hint").textContent = r.level === "세부사업" ? "사업을 누르면 차수별 증감·통계목·재원·산출근거가 열립니다." : `줄을 누르면 그 ${r.level} 안으로 내려갑니다.`;
-    // 막대(상위 20)
+        // 막대(상위 20)
     const top = r.rows.slice(0, 20);
     const box = $("e-chart").parentElement;
     box.style.display = top.length > 1 ? "" : "none"; // 막대 하나는 표와 같은 말
@@ -76,7 +75,7 @@ else (() => {
       (r.rows.length ? r.rows.slice(0, 500).map((x, k) => `<tr class="click" data-k="${k}" tabindex="0"><td>${esc(x.label)}</td><td class="num" title="${won(x.bon)}">${short(x.bon)}</td>
         <td class="num" title="${won(x.fin)}">${short(x.fin)}</td><td class="num ${sign(ratio(x.fin - x.bon, x.bon))}">${chg(x)}</td>
         <td class="num">${x.n.toLocaleString()}</td><td class="num">${pct(ratio(x.fin, tot))}</td></tr>`).join("")
-        + (r.rows.length > 500 ? `<tr><td colspan="6" class="empty-cell">상위 500개만 보입니다. CSV 로 전체를 받으세요.</td></tr>` : "")
+        + (r.rows.length > 500 ? `<tr><td colspan="6" class="empty-cell">상위 500개</td></tr>` : "")
         : '<tr><td class="empty-cell" colspan="6">해당하는 사업 없음</td></tr>');
   }
   const plus = (v) => (v > 0 ? "+" : "") + short(v);

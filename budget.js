@@ -186,7 +186,7 @@ else (() => {
   let initP = null;
   const init = () => initP || (initP = load().catch((e) => { initP = null; throw e; }));
   async function load() {
-    msg("세부사업 표 받는 중…(처음 한 번, 약 9MB)");
+    msg("불러오는 중…");
     B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());
     O = await (await fetch("data/overview.json")).json();
     [...B.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("bq-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
@@ -198,7 +198,7 @@ else (() => {
     if (matchMedia("(max-width: 900px)").matches) $("b-treebox").open = false;
   }
 
-  const PH = { name: "사업명 검색 (예: 축제)", word: "산출근거 낱말 (예: 드론)", meaning: "산출근거 뜻 (예: 산불 감시용 드론 임차)" };
+  const PH = { name: "사업명 검색 (예: 축제)", word: "산출근거 키워드 (예: 드론)", meaning: "산출근거 의미 (예: 산불 감시용 드론 임차)" };
   const setPh = () => ($("bq-q").placeholder = PH[$("bq-scope").value]);
   const CLEAR_ALL = { b_gov: "", b_fld: "", b_sect: "", b_stat: "", b_name: "", b_text: "", b_min: "", b_max: "", b_x: "", b_node: "", b_page: "", b_tmode: "", b_amt: "", b_sort: "", upper: "", type: "", acct: "", pop: "" };
   function fillForm(s) {
@@ -220,7 +220,7 @@ else (() => {
     const chips = [
       ...s.gov.map((c) => { const l = B.lafs.find((x) => x[0] === c); return [l ? `${l[1]} ${l[2]}` : c, { b_gov: s.gov.filter((x) => x !== c).join(",") }]; }),
       s.name && [`사업명: ${s.name}`, { b_name: "" }],
-      s.text && [`산출근거 ${s.tmode === "meaning" ? "뜻" : "낱말"}: ${s.text}`, { b_text: "", b_tmode: "", b_sort: "" }],
+      s.text && [`산출근거 ${s.tmode === "meaning" ? "의미" : "키워드"}: ${s.text}`, { b_text: "", b_tmode: "", b_sort: "" }],
       s.fld && [`분야: ${find(B.fields, s.fld)}`, { b_fld: "", b_sect: "" }],
       s.sect && [`부문: ${find(B.sects, s.sect)}`, { b_sect: "" }],
       s.stat && [`통계목: ${s.stat} ${find(O.stats, s.stat) === s.stat ? "" : find(O.stats, s.stat)}`, { b_stat: "" }],
@@ -287,7 +287,7 @@ else (() => {
     const ids = sorted.ids, fin = ids.reduce((a, i) => a + B.cols.fin[i], 0);
     const crumbs = s.node.map((p, k) => { const i = ids[0] ?? found.ids.find((x) => inPath(B, x, s.node.slice(0, k + 1)));
       return `<a href="#" data-n='${esc(JSON.stringify(s.node.slice(0, k + 1).map((q) => [q.k, q.v])))}'>${esc(i == null ? p.v : bLabel(B, p.k, i))}</a>`; });
-    const rank = found.ranked ? ` <span class="m">· 산출근거 뜻 검색: 관련도 높은 최대 500건 안에서 다른 조건을 겁니다</span>` : "";
+    const rank = found.ranked ? ` <span class="m">· 최대 500건</span>` : "";
     $("b-head").innerHTML = `${found.key === "{}" ? "전국 세부사업" : "검색 결과"} <b>${found.ids.length.toLocaleString()}</b>건` + (s.node.length ? ` · 범위 <a href="#" data-n="[]">전체</a> › ${crumbs.join(" › ")} <b>${ids.length.toLocaleString()}</b>건` : "") + ` · 최종 합계 <b title="${won(fin)}">${short(fin)}</b> <span class="m">(세부사업 전체 금액)</span>` + rank;
   }
 
@@ -318,7 +318,7 @@ else (() => {
   // ── 하단 막대 · 비교 · AI ──
   function renderBar(s) {
     $("b-bar").hidden = !s.sel.length || route() !== "budget";
-    $("b-count").textContent = `${s.sel.length}건 선택 (최대 ${B_PICK}건)` + (capped ? ` — ${B_PICK}건을 넘는 것은 담지 않았습니다` : "");
+    $("b-count").textContent = `${s.sel.length}/${B_PICK}건 선택` + (capped ? ` · 최대 ${B_PICK}건` : "");
     capped = false;
   }
   async function getCmp(s) {
@@ -353,7 +353,7 @@ else (() => {
     const shared = [...ug].filter(([, g]) => g.size >= 2).slice(0, 15);
     const unit = shared.length ? `<table><tr><th>단위</th>${it.map((x, k) => `<th>${CIR[k]}</th>`).join("")}</tr>${shared.map(([un, g]) => `<tr><td>원/${esc(un)}</td>${it.map((x) => `<td>${(g.get(x.biz_id) || []).slice(0, 3).map((u) => `${esc(u.text)} <b>${Number(u.price).toLocaleString("ko-KR")}원</b> <span class="m">[${esc(u.detail)}]</span>`).join("<br>") || "-"}</td>`).join("")}</tr>`).join("")}</table>`
       : '<p class="m">체크한 사업끼리 단위가 같은 단가 식이 없습니다.</p>';
-    $("b-cmp-body").innerHTML = `<h3>① 요약</h3><div class="scroll">${sum}</div><h3>② 통계목별</h3><div class="scroll">${stat}</div><h3>③ 산출근거 (본예산)</h3>${calc}<h3>④ 같은 단위 단가</h3><div class="scroll">${unit}</div>`;
+    $("b-cmp-body").innerHTML = `<h3>요약</h3><div class="scroll">${sum}</div><h3>통계목별</h3><div class="scroll">${stat}</div><h3>산출근거 (본예산)</h3>${calc}<h3>같은 단위 단가</h3><div class="scroll">${unit}</div>`;
   }
   async function askAi(q) {
     const s = state();
@@ -366,7 +366,7 @@ else (() => {
       const r = await post("/api/ask", { ids: s.sel, question: q, history }, 200000);
       history = [...history, { q, a: r.answer }].slice(-3);
       box.innerHTML = `<p class="q">${esc(q)}</p><div class="a">${esc(r.answer).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</div>` +
-        (r.unverified.length ? `<p class="w">근거 자료에서 찾지 못한 금액: ${r.unverified.map(esc).join(", ")} — 확인 필요</p>` : "") +
+        (r.unverified.length ? `<p class="w">근거 자료에서 찾지 못한 금액: ${r.unverified.map(esc).join(", ")} (확인 필요)</p>` : "") +
         `<p class="m">근거: ${r.sources.map((x) => `<a href="#" data-b="${N(x.biz_id)}">${esc(x.n)} ${esc(x.label)}</a>`).join(" · ")}</p>
         <button type="button" class="chip" data-copy>답변 복사</button>`;
       box.querySelector("[data-copy]").onclick = () => navigator.clipboard.writeText(`${q}\n\n${r.answer}\n\n근거: ${r.sources.map((x) => `${x.n} ${x.label}`).join(", ")}\n※ AI 답변은 틀릴 수 있습니다.`);

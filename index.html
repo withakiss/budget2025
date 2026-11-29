@@ -17,6 +17,8 @@ nav a { white-space: nowrap; flex: none; }
 nav a { padding: 10px 14px; font-size: 15px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a.on { color: var(--ink); border-color: var(--ink); font-weight: 500; }
 main { max-width: 1280px; margin: 0 auto; padding: 16px 24px 48px; }
+.hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .hrow h2 { margin: 0; }
+.tools .csv { margin-left: auto; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
 .filters label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; min-width: 150px; }
@@ -158,69 +160,57 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
   <div class="content">
   <section data-tab="overview">
   <section class="kpis">
-    <div class="card kpi"><div class="k">당초예산 (본예산)</div><div class="v" id="k-bon">-</div><div class="s" id="k-bon-s">-</div></div>
-    <div class="card kpi"><div class="k">최종예산 (본예산 + 전 차수 증감)</div><div class="v" id="k-fin">-</div><div class="s" id="k-fin-s">-</div></div>
+    <div class="card kpi"><div class="k">당초예산</div><div class="v" id="k-bon">-</div><div class="s" id="k-bon-s">-</div></div>
+    <div class="card kpi"><div class="k">최종예산</div><div class="v" id="k-fin">-</div><div class="s" id="k-fin-s">-</div></div>
     <div class="card kpi"><div class="k">추경 증감률</div><div class="v" id="k-chg">-</div><div class="s" id="k-chg-s">-</div></div>
-    <div class="card kpi"><div class="k">결산집행률 (365 결산 ÷ 365 최종)</div><div class="v" id="k-exe">-</div><div class="s" id="k-exe-s">-</div></div>
+    <div class="card kpi"><div class="k">결산집행률</div><div class="v" id="k-exe">-</div><div class="s" id="k-exe-s">-</div></div>
   </section>
   <section class="grid2">
     <div class="card"><h2 id="t-scale">시도별 최종예산 (유형별)</h2><div class="chartbox"><canvas id="c-scale" role="img" aria-label="시도별 최종예산 가로 막대그래프. 정확한 값은 아래 자치단체별 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
-    <div class="card"><h2>분야별 최종예산 비중</h2><div class="chartbox"><canvas id="c-field" role="img" aria-label="분야별 최종예산 비중 가로 막대그래프. 정확한 비중은 아래 시도×분야 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
+    <div class="card"><h2>분야별 최종예산 비중</h2><div class="chartbox"><canvas id="c-field" role="img" aria-label="분야별 최종예산 비중 가로 막대그래프. 정확한 비중은 아래 시도별 분야 비중 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
   </section>
   <section class="card" style="margin-bottom:16px">
-    <h2>시도 × 분야 최종예산 비중 (행 = 100%)</h2>
+    <h2>시도별 분야 비중</h2>
     <div class="scroll"><table class="heat" id="heat"></table></div>
   </section>
   <section class="card">
-    <h2 id="t-table" style="display:inline-block">자치단체별</h2> <button type="button" class="chip" id="laf-csv">CSV 내려받기</button>
+    <div class="hrow"><h2 id="t-table">자치단체별</h2><button type="button" class="chip" id="laf-csv">CSV</button></div>
     <div class="scroll"><table id="laf"></table></div>
-    <details>
-      <summary>지방재정365 공시값과 다른 이유</summary>
-      <ul>
-        <li>최종예산은 예산서 원천의 본예산에 이후 모든 차수(추경·간주·기금계획변경 등)의 증감액을 더한 값입니다. 2025년 243곳 중 147곳이 365 최종예산액과 원 단위까지 같습니다.</li>
-        <li>당초 세출총계는 365보다 1.27% 적고, 대부분은 공기업특별회계(원천 12.6조, 365 18.9조)에서 생깁니다. 원인은 아직 확인 중입니다.</li>
-        <li>결산집행률은 365의 세출결산 총계를 365 최종예산액으로 나눈 값입니다. 회계별 365 최종예산이 없어 회계를 고르면 표시하지 않습니다.</li>
-        <li>원천에서 경남본청·양산시·합천군·제주본청 4곳은 e호조 코드로 들어와 365 코드로 바꿨습니다.</li>
-      </ul>
-    </details>
   </section>
   </section>
   <section data-tab="summary" class="card" hidden>
-    <h2>자치단체 한눈에 — 재정공시(예산기준) 형식</h2>
+    <h2>자치단체 한눈에</h2>
     <div class="tools">
       <label>자치단체<select id="s-gov"></select></label>
-      <button type="button" class="btn" id="s-csv">CSV 내려받기</button>
+      <button type="button" class="btn csv" id="s-csv">CSV</button>
     </div>
     <div class="note" id="s-rule"></div>
+    <p class="note">기준: 2025 본예산</p>
     <h3 style="font-size:14px;font-weight:500;margin:12px 0 0">당초예산 규모</h3>
     <div class="sizes" id="s-sizes"></div>
     <section class="grid2">
-      <div class="card"><h2>분야별 세출 비중 — 우리 vs 유형평균</h2><div class="chartbox" style="height:380px"><canvas id="s-field" role="img" aria-label="분야별 세출 비중 비교 막대그래프. 정확한 값은 CSV에 있습니다."></canvas></div><div class="empty">-</div></div>
-      <div class="card"><h2>세출 재원 구성 — 우리 vs 유형평균</h2><div class="chartbox" style="height:380px"><canvas id="s-fund" role="img" aria-label="세출 재원 구성 비교 막대그래프. 정확한 값은 CSV에 있습니다."></canvas></div><div class="empty">-</div></div>
+      <div class="card"><h2>분야별 세출 비중</h2><div class="chartbox" style="height:380px"><canvas id="s-field" role="img" aria-label="분야별 세출 비중 비교 막대그래프. 정확한 값은 CSV에 있습니다."></canvas></div><div class="empty">-</div></div>
+      <div class="card"><h2>세출 재원 구성</h2><div class="chartbox" style="height:380px"><canvas id="s-fund" role="img" aria-label="세출 재원 구성 비교 막대그래프. 정확한 값은 CSV에 있습니다."></canvas></div><div class="empty">-</div></div>
     </section>
-    <h3 style="font-size:14px;font-weight:500;margin:4px 0 8px">공시항목 편성현황 (세출 통계목으로 계산되는 항목)</h3>
+    <h3 style="font-size:14px;font-weight:500;margin:4px 0 8px">공시항목 편성현황</h3>
     <div class="scroll"><table id="s-items"></table></div>
-    <p class="note">기준: 2025 본예산(당초). 유형평균 = 같은 유형·인구 ±30% 자치단체 값의 평균(비율은 비율의 평균, 행안부 공식 유형 분류가 아님). 재원 구성은 세입이 아니라 <b>세출</b>의 재원입니다.
-      재원별 세입, 재정자립도 등 5대 지표, 중기재정계획·성과계획서·교부세 항목, 공무원 일·숙직비(따로 된 통계목 없음)는 세출예산서 원천에 없어 넣지 않았습니다.</p>
   </section>
   <section data-tab="explore" class="card" hidden>
-    <h2>탐색기 — 분야에서 세부사업까지</h2>
+    <h2>탐색기</h2>
     <div class="tools">
-      <label>자치단체<select id="e-gov"><option value="">전국(분야·부문 다음에 자치단체를 고름)</option></select></label>
-      <button type="button" class="btn" id="e-csv">CSV 내려받기</button>
+      <label>자치단체<select id="e-gov"><option value="">전체</option></select></label>
+      <button type="button" class="btn csv" id="e-csv">CSV</button>
     </div>
     <div id="e-crumbs" role="navigation" aria-label="현재 위치"></div>
     <div class="note" id="e-total"></div>
     <div class="chartbox" style="height:200px"><canvas id="e-chart" role="img" aria-label="현재 단계 하위 항목 최종예산 상위 20 막대그래프. 정확한 값은 아래 표에 있습니다."></canvas></div>
-    <div class="note" id="e-hint"></div>
     <div class="scroll"><table id="e-table"></table></div>
-    <p class="note">위쪽 광역·유형·회계·인구 조건이 함께 적용됩니다. 정책·단위사업 이름은 자치단체마다 따로 지은 것이라, 자치단체를 고른 다음에 나눕니다.</p>
   </section>
   <section data-tab="budget" class="card bsec" hidden>
-    <h2>예산서 검색 — 전국 자치단체 세출예산서</h2>
+    <h2>예산서 검색</h2>
     <form id="bq" role="search" aria-label="예산서 검색 조건">
       <div class="main">
-        <select id="bq-scope" aria-label="검색 대상"><option value="name">사업명</option><option value="word">산출근거 낱말</option><option value="meaning">산출근거 뜻</option></select>
+        <select id="bq-scope" aria-label="검색 대상"><option value="name">사업명</option><option value="word">산출근거(키워드)</option><option value="meaning">산출근거(의미)</option></select>
         <input id="bq-q" maxlength="100" placeholder="사업명 검색 (예: 축제)" aria-label="검색어">
         <select id="bq-gov" aria-label="자치단체 추가"><option value="">자치단체 추가</option></select>
         <button type="submit" class="btn go">검색</button>
@@ -243,14 +233,13 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
       <details id="b-treebox" open><summary>트리</summary>
         <div class="chips" id="b-modes" style="margin:6px 0"><button type="button" class="chip" data-m="fld">기능별</button><button type="button" class="chip" data-m="area">지역별</button></div>
         <div id="b-tree"></div>
-        <p class="m">세부사업 수 · 최종. 이름을 누르면 범위가 좁혀집니다.</p>
       </details>
       <div>
         <div class="row"><span class="chips" id="b-views"><button type="button" class="chip" data-v="list">예산서 목록</button><button type="button" class="chip" data-v="pivot">비정형 분석</button></span></div>
         <div id="b-head"></div>
         <div id="b-list">
-          <div class="row">정렬 <select id="b-sort" aria-label="정렬"><option value="rel">관련도순(뜻 검색)</option><option value="fin">최종예산 큰 순</option><option value="bon">당초예산 큰 순</option><option value="chg">증감률 큰 순</option><option value="name">사업명 가나다순</option><option value="gov">자치단체순</option></select>
-            <button type="button" class="chip" id="bs-csv">목록 CSV</button><span class="m">사업명을 누르면 상세, 체크하면 비교·AI 질문</span></div>
+          <div class="row">정렬 <select id="b-sort" aria-label="정렬"><option value="rel">관련도순</option><option value="fin">최종예산 큰 순</option><option value="bon">당초예산 큰 순</option><option value="chg">증감률 큰 순</option><option value="name">사업명 가나다순</option><option value="gov">자치단체순</option></select>
+            <button type="button" class="chip" id="bs-csv">목록 CSV</button></div>
           <div class="scroll" style="max-height:none"><table id="bs-table"></table></div>
           <div id="b-pager"></div>
         </div>
@@ -266,13 +255,12 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
         <div id="b-compare" class="bpanel" hidden>
           <div class="row"><h2>체크한 예산서 비교</h2><span style="flex:1"></span><button type="button" class="chip noprint" id="b-cmp-print">인쇄 · PDF</button><button type="button" class="chip noprint" id="b-cmp-close">닫기</button></div>
           <div id="b-cmp-body"></div>
-          <p class="m">숫자는 모두 예산서 원천에서 계산했습니다. 1인당 = 최종 ÷ 그 자치단체 인구(지방재정365 2025).</p>
         </div>
         <div id="b-ai" class="bpanel" hidden>
           <h2>AI에게 묻기</h2><p class="m" id="b-ai-scope"></p>
           <div class="chips" id="b-ai-ex"><button type="button" class="chip" data-q="체크한 사업들의 비용 구조(통계목) 차이를 비교해 줘">비용 구조 차이</button><button type="button" class="chip" data-q="산출근거에서 단가가 높은 항목을 사업별로 알려 줘">단가가 높은 항목</button><button type="button" class="chip" data-q="다른 사업과 비교해 줄일 만한 항목이 있는지 근거와 함께 알려 줘">줄일 만한 항목</button><button type="button" class="chip" data-q="각 사업의 재원 구성을 비교해 줘">재원 구성</button></div>
           <form id="b-ai-form"><input id="b-ai-q" maxlength="500" placeholder="체크한 예산서에 대해 물어보세요" aria-label="AI 질문"><button type="submit" class="btn">보내기</button></form>
-          <p class="w">AI 답변은 틀릴 수 있습니다. 금액은 비교표와 예산서 원본으로 확인하세요. 질문은 저장하지 않습니다.</p>
+          <p class="w">AI 답변은 틀릴 수 있습니다.</p>
           <div id="b-ai-out"></div>
         </div>
       </div>
@@ -281,7 +269,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
       <button type="button" class="btn" id="b-csv-sum">요약 CSV</button><button type="button" class="btn" id="b-csv-lines">산출근거 CSV</button><button type="button" class="btn" id="b-clear">선택 해제</button></div>
   </section>
   <section data-tab="bench" class="card" hidden>
-    <h2>벤치마킹 — 비슷한 자치단체와 1인당 금액 비교</h2>
+    <h2>벤치마킹</h2>
     <div class="tools">
       <label>기준 자치단체<select id="b-base"></select></label>
       <label>분야<select id="b-fld"><option value="">전체</option></select></label>
@@ -291,22 +279,21 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
       <label>허용 범위<select id="b-tol"><option value="0.2">±20%</option><option value="0.3">±30%</option><option value="0.5">±50%</option></select></label>
       <label>단체 더하기<select id="b-add"><option value="">선택</option></select></label>
       <button type="button" class="btn" id="b-reset">조정 되돌리기</button>
-      <button type="button" class="btn" id="b-csv">CSV 내려받기</button>
+      <button type="button" class="btn csv" id="b-csv">CSV</button>
     </div>
     <div class="note" id="b-rule"></div>
     <div class="note" id="b-stats"></div>
     <div class="scroll"><table id="b-table"></table></div>
-    <p class="note">비교 단체가 3곳보다 적으면 허용 범위를 20%p 넓힙니다. 1인당 = 최종예산 ÷ 인구(지방재정365 2025). 시도 본청 인구는 시도 전체 인구입니다.</p>
   </section>
   <section data-tab="unit" class="card" hidden>
-    <h2>단가 비교 — 산출근거 계산식의 단가</h2>
+    <h2>단가 비교</h2>
     <form class="tools" id="u-form">
-      <label>사업명·산출근거 낱말<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;min-width:280px"></label>
+      <label>검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;min-width:280px"></label>
       <label>유형<select id="u-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
       <button type="submit" class="btn">찾기</button>
-      <button type="button" class="btn" id="u-csv">CSV 내려받기</button>
+      <button type="button" class="btn csv" id="u-csv">CSV</button>
     </form>
-    <div class="note" id="u-msg">계산식(예: 200,000원 × 12월 × 50명)의 첫 금액을 단가로, 곱하는 항목의 단위 묶음(예: 명·월)이 같은 것끼리 비교합니다. 본예산 기준.</div>
+    <div class="note" id="u-msg"></div>
     <div class="scroll"><table id="u-groups"></table></div>
     <div class="scroll" style="margin-top:12px"><table id="u-items"></table></div>
   </section>
@@ -314,38 +301,60 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h2>데이터 안내</h2>
     <h3>출처</h3>
     <ul>
-      <li>자치단체 세출예산서 원천(2025, 2026-11-26 추출): 243개 자치단체, 산출근거 397만 줄, 세부사업 467,424개.</li>
-      <li>지방재정365(lofin365.go.kr, 행정안전부): 최종예산액(HEDFC), 세출결산(AJGCF), 인구수(HCDIB). 2026-11-27 받음.</li>
+      <li>자치단체 세출예산서(2025): 243개 자치단체, 산출근거 397만 줄, 세부사업 467,424개. 2026-11-26 받음.</li>
+      <li>지방재정365(lofin365.go.kr, 행정안전부): 최종예산액, 세출결산, 인구수. 2026-11-27 받음.</li>
     </ul>
     <h3>기준</h3>
     <ul>
-      <li><b>당초</b> = 본예산(차수 1000)의 산출근거 1단계 금액 합.</li>
-      <li><b>최종</b> = 본예산 + 이후 모든 차수(추경·간주·기금계획변경 등)의 증감액 합.</li>
-      <li><b>결산</b> = 지방재정365 세출결산. 세부사업별 결산은 원천에 없어 보여 주지 않습니다.</li>
+      <li><b>당초</b> = 본예산 금액.</li>
+      <li><b>최종</b> = 본예산 + 이후 모든 추경·변경의 증감액.</li>
+      <li><b>결산</b> = 지방재정365 세출결산. 세부사업별 결산은 없습니다.</li>
       <li>금액 단위는 원이며, 화면에는 조·억으로 줄여 보이고 마우스를 올리면 원 단위가 보입니다.</li>
       <li>인구 구간은 지방재정365 인구수 기준입니다. 시도 본청은 시도 전체 인구입니다.</li>
     </ul>
+    <h3>지방재정365 공시값과 차이</h3>
+    <ul>
+      <li>243개 자치단체 중 147개는 최종예산이 365 최종예산액과 원 단위까지 같습니다.</li>
+      <li>당초 세출총계는 365보다 1.27% 적습니다. 대부분 공기업특별회계(예산서 12.6조, 365 18.9조)에서 생기며 원인은 확인 중입니다.</li>
+      <li>결산집행률 = 365 세출결산 ÷ 365 최종예산액. 회계를 고르면 표시하지 않습니다.</li>
+      <li>경남본청·양산시·합천군·제주본청은 e호조 코드를 365 코드로 바꿨습니다.</li>
+    </ul>
+    <h3>한눈에</h3>
+    <ul>
+      <li>유형평균 = 같은 유형·인구 ±30% 자치단체 값의 평균입니다(행안부 공식 유형 분류가 아님). 비율은 비율의 평균입니다.</li>
+      <li>재원 구성은 세입이 아니라 세출의 재원입니다.</li>
+      <li>재원별 세입, 재정자립도 등 5대 지표, 중기재정계획·성과계획서·교부세 항목, 공무원 일·숙직비는 세출예산서에 없어 넣지 않았습니다.</li>
+    </ul>
+    <h3>벤치마킹</h3>
+    <ul>
+      <li>1인당 = 최종예산 ÷ 인구. 비교 단체가 3개보다 적으면 허용 범위를 20%p 넓힙니다.</li>
+    </ul>
+    <h3>단가 비교</h3>
+    <ul>
+      <li>계산식(예: 200,000원 × 12월 × 50명)의 첫 금액을 단가로 보고, 단위(예: 명·월)가 같은 것끼리 비교합니다. 본예산 기준입니다.</li>
+      <li>재원별로 나뉜 줄이 있어 계산식의 합과 예산액이 다를 수 있습니다.</li>
+    </ul>
     <h3>사례 검색</h3>
     <ul>
-      <li>사업명과 산출근거를 뜻으로 찾습니다(검색 서버, 모델 embeddinggemma-2). 서버에 연결되지 않으면 사업명에 낱말이 들어간 사업만 찾습니다.</li>
+      <li>사업명과 산출근거를 의미로 찾습니다. 검색 서버에 연결되지 않으면 사업명에 검색어가 들어간 사업을 찾습니다.</li>
       <li>질문 내용과 접속 주소는 저장하지 않습니다. 한 사람당 화면 조회는 분당 60회·하루 2,000회, AI 질문은 분당 3회·하루 100회까지 쓸 수 있습니다.</li>
     </ul>
     <h3>예산서 검색</h3>
     <ul>
-      <li>조건(자치단체 여러 곳·분야·부문·통계목·사업명·산출근거 문구·금액)으로 세부사업을 찾고, 트리·목록·비정형 분석(행·열·값 교차표)으로 봅니다.</li>
-      <li>체크한 예산서(최대 10건)는 비교·AI 질문·CSV 내려받기를 할 수 있습니다. AI 는 윈도우 서버의 deepseek-qwen9b 이며 체크한 예산서만 근거로 답합니다. 답 속 금액이 근거에 없으면 "확인 필요"를 붙입니다.</li>
+      <li>자치단체·분야·부문·통계목·사업명·산출근거·금액으로 세부사업을 찾고, 트리·목록·비정형 분석(행·열·값 교차표)으로 봅니다.</li>
+      <li>체크한 예산서(최대 10건)는 비교·AI 질문·CSV 저장을 할 수 있습니다. AI는 체크한 예산서만 근거로 답하고, 근거에 없는 금액에는 "확인 필요"를 붙입니다.</li>
       <li>목록·트리 금액은 세부사업 전체 금액입니다. 통계목·회계 조건을 걸면 목록에 "조건 해당액"을, 비정형 분석에는 조건에 걸린 줄만 더한 금액을 보여 줍니다.</li>
     </ul>
   </section>
   </div>
   <aside id="panel" class="card" aria-label="사례 검색">
-    <h2>사례 검색 — 다른 자치단체는?</h2>
+    <h2>사례 검색</h2>
     <form id="p-form" role="search">
       <input id="p-q" maxlength="500" placeholder="예: 청년 월세 지원, 산불 감시 드론" aria-label="검색할 사업이나 내용">
       <button type="submit">검색</button>
     </form>
-    <div class="p-row">위쪽 광역·유형·인구 조건을 따릅니다 · 분야 <select id="p-fld" aria-label="분야"><option value="">전체</option></select></div>
-    <div id="p-status">○ 검색 서버 확인 중…</div>
+    <div class="p-row">분야 <select id="p-fld" aria-label="분야"><option value="">전체</option></select></div>
+    <div id="p-status" hidden></div>
     <div id="p-examples">
       <div class="chips" role="tablist" id="p-ex-tabs"></div>
       <div class="ex" id="p-ex-list"></div>

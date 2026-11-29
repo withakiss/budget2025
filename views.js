@@ -106,18 +106,17 @@ else (() => {
       box.innerHTML = `<h2>${esc(d.upper)} ${esc(d.government)} · ${esc(d.business)}</h2>
         <div class="m">${esc(d.field)} › ${esc(d.sector)} › ${esc(d.policy_business)} › ${esc(d.unit_business)}</div>
         <p class="a">당초 <b title="${won(N(d.original))}">${short(N(d.original))}</b> → 최종 <b title="${won(N(d.final))}">${short(N(d.final))}</b></p>
-        <h3>차수별 (본예산은 금액, 그 밖은 증감액)</h3>${tbl(["차수", "확정일", "금액"], d.versions.map((v) => `<tr><td>${esc(v.version_name)}</td><td>${esc(v.confirmed ?? "-")}</td><td class="num" title="${won(N(v.amount))}">${short(N(v.amount))}</td></tr>`))}
+        <h3>차수별</h3>${tbl(["차수", "확정일", "금액·증감액"], d.versions.map((v) => `<tr><td>${esc(v.version_name)}</td><td>${esc(v.confirmed ?? "-")}</td><td class="num" title="${won(N(v.amount))}">${short(N(v.amount))}</td></tr>`))}
         <h3>통계목</h3>${tbl(["통계목", "당초", "최종"], d.by_stat_item.map((s) => `<tr><td>${esc(s.stat_item_code)} ${esc(s.stat_item)}</td><td class="num">${short(N(s.original))}</td><td class="num">${short(N(s.final))}</td></tr>`))}
         <h3>재원</h3>${tbl(["재원", "당초", "최종"], d.by_fund.map((s) => `<tr><td>${esc(s.fund)}</td><td class="num">${short(N(s.original))}</td><td class="num">${short(N(s.final))}</td></tr>`))}
         <h3>산출근거 (본예산)</h3><pre class="calc">${esc(d.calculation_basis_original.join("\n") || "-")}</pre>
-        <p class="m">결산(집행액)은 원천에 없어 보여 주지 않습니다.</p>
-        <button type="button" class="chip" id="biz-similar">이 사업, 다른 곳은?</button>`;
+        <button type="button" class="chip" id="biz-similar">비슷한 사업 찾기</button>`;
       $("biz-similar").onclick = () => { dlg.close(); setParams({ q: d.business }); };
     } catch (e) {
       if (e.server) { box.innerHTML = `<p>${esc(e.message)}</p>`; return; }
       const B = window.BIZ, C = B && B.cols;
-      box.innerHTML = C ? `<h2>${esc(B.names[C.name[id]])}</h2><p>당초 ${short(C.bon[id])} → 최종 ${short(C.fin[id])}</p><p class="m">검색 서버에 연결되지 않아 상세(차수·통계목·산출근거)를 보여 줄 수 없습니다.</p>`
-        : "검색 서버에 연결되지 않아 상세를 보여 줄 수 없습니다.";
+      box.innerHTML = C ? `<h2>${esc(B.names[C.name[id]])}</h2><p>당초 ${short(C.bon[id])} → 최종 ${short(C.fin[id])}</p><p class="m">상세를 불러오지 못했습니다.</p>`
+        : "상세를 불러오지 못했습니다.";
     }
   };
 
@@ -142,8 +141,8 @@ else (() => {
       r.rule = (codes.length ? "직접 지정" : "비교 단체 없음") + " (조정함)";
     }
     const st = r.stats, fname = s.fld ? D.fields.find((f) => f[0] === s.fld)[1] : "전체";
-    $("b-rule").textContent = `비교 기준: ${r.rule} · 비교 단체 ${r.rows.length - 1}곳 · 범위: ${fname}`;
-    $("b-stats").innerHTML = st ? `1인당 최종 — 최소 ${fmt(st.min)}원 · 25% ${fmt(st.q1)}원 · 중앙값 <b>${fmt(st.median)}원</b> · 75% ${fmt(st.q3)}원 · 최대 ${fmt(st.max)}원 / 기준 단체 <b>${fmt(r.rows.find((x) => x.isBase).pc)}원</b> (${r.rows.find((x) => x.isBase).rank}위/${r.rows.length})` : "비교 단체가 없습니다. 기준을 넓혀 보세요.";
+    $("b-rule").textContent = `비교 기준: ${r.rule} · 비교 단체 ${r.rows.length - 1}개 · 범위: ${fname}`;
+    $("b-stats").innerHTML = st ? `1인당 최종: 최소 ${fmt(st.min)}원 · 25% ${fmt(st.q1)}원 · 중앙값 <b>${fmt(st.median)}원</b> · 75% ${fmt(st.q3)}원 · 최대 ${fmt(st.max)}원 / 기준 단체 <b>${fmt(r.rows.find((x) => x.isBase).pc)}원</b> (${r.rows.find((x) => x.isBase).rank}위/${r.rows.length})` : "비교 단체가 없습니다. 기준을 넓혀 보세요.";
     $("b-table").innerHTML = `<tr><th>순위</th><th>광역</th><th>자치단체</th><th>인구</th><th>재정자립도</th><th>재정규모</th><th>${esc(fname)} 최종</th><th>1인당</th><th>비고</th><th></th></tr>` +
       r.rows.map((x) => `<tr${x.isBase ? ' class="base"' : ""}><td class="num">${x.rank}</td><td>${esc(x.upper)}</td><td>${esc(x.name)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${x.fi ?? "-"}%</td>
         <td class="num" title="${won(x.size)}">${short(x.size)}</td><td class="num" title="${won(x.val)}">${short(x.val)}</td><td class="num">${fmt(x.pc)}원</td>
@@ -177,8 +176,8 @@ else (() => {
     try { unitLast = await api(`/api/unit_costs?${qs}`); }
     catch (e) { $("u-msg").textContent = e.server ? e.message : "단가 서버에 연결하지 못했습니다. 잠시 후 다시 해 주세요."; return; }
     const u = unitLast;
-    if (!u.items?.length) { $("u-msg").textContent = u.note || "결과 없음"; return; }
-    $("u-msg").textContent = `'${q}' 단가 식 ${fmt(u.item_count)}건 (낱말 ${esc((u.words_used || []).join(' '))}) (단위: ${esc(u.shown_units)}) · ${esc(u.note)}`;
+    if (!u.items?.length) { $("u-msg").textContent = "결과 없음"; return; }
+    $("u-msg").textContent = `${fmt(u.item_count)}건 · 단위 ${u.shown_units}`;
     $("u-groups").innerHTML = `<tr><th>단위 묶음</th><th>건수</th><th>25%</th><th>중앙값</th><th>75%</th><th>최대</th></tr>` +
       u.groups.map((g) => `<tr${g.units === u.shown_units ? ' class="base"' : ""}><td><button type="button" class="chip" data-u="${esc(g.units)}">${esc(g.units)}</button></td><td class="num">${fmt(g.n)}</td><td class="num">${fmt(g.q1)}</td><td class="num"><b>${fmt(g.median)}</b></td><td class="num">${fmt(g.q3)}</td><td class="num">${fmt(g.max)}</td></tr>`).join("");
     $("u-items").innerHTML = `<tr><th>자치단체</th><th>세부사업</th><th>계산식</th><th>단가(원)</th><th>비고</th></tr>` +
@@ -200,7 +199,7 @@ else (() => {
     if (!D.lafs.some((l) => l[0] === code)) code = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     $("s-gov").value = code;
     const m = (sumLast = summarize(D, code)), b = m.base;
-    $("s-rule").innerHTML = `${esc(b.upper)} ${esc(b.name)} · ${esc(b.type)} · 인구 ${fmt(b.pop)}명 · 유형평균: ${esc(m.peers.rule)} 자치단체 ${m.peers.n}곳 (<a href="#bench?base=${esc(code)}">벤치마킹에서 보기</a>)`;
+    $("s-rule").innerHTML = `${esc(b.upper)} ${esc(b.name)} · ${esc(b.type)} · 인구 ${fmt(b.pop)}명 · 유형평균 ${m.peers.n}개 자치단체 (<a href="#bench?base=${esc(code)}">벤치마킹</a>)`;
     const box = (k, v, cls = "") => `<div class="box ${cls}"><div class="k">${esc(k)}</div><div class="v" title="${won(v)}">${short(v)}</div></div>`;
     $("s-sizes").innerHTML = box("예산규모(통합회계)", m.total, "total") + '<span class="op">=</span>' + m.accts.map((a) => box(a.name, a.bon)).join('<span class="op">+</span>')
       + `<span class="note" style="margin-left:8px">최종예산 ${short(m.totalFinal)}</span>`;
