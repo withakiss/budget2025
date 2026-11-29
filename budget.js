@@ -198,19 +198,39 @@ else (() => {
     if (matchMedia("(max-width: 900px)").matches) $("b-treebox").open = false;
   }
 
+  const PH = { name: "사업명 검색 (예: 축제)", word: "산출근거 낱말 (예: 드론)", meaning: "산출근거 뜻 (예: 산불 감시용 드론 임차)" };
+  const setPh = () => ($("bq-q").placeholder = PH[$("bq-scope").value]);
+  const CLEAR_ALL = { b_gov: "", b_fld: "", b_sect: "", b_stat: "", b_name: "", b_text: "", b_min: "", b_max: "", b_x: "", b_node: "", b_page: "", b_tmode: "", b_amt: "", b_sort: "", upper: "", type: "", acct: "", pop: "" };
   function fillForm(s) {
-    $("bq-govs").innerHTML = s.gov.map((c) => { const l = B.lafs.find((x) => x[0] === c); return `<button type="button" class="chip on" data-rm="${c}">${esc(l ? l[1] + " " + l[2] : c)} ×</button>`; }).join("");
+    const g = readState(), find = (arr, v) => (arr.find((x) => x[0] === v) || [0, v])[1];
     $("bq-fld").value = s.fld;
     const sects = B.sects.filter(([c]) => !s.fld || c.slice(0, 2) === s.fld.slice(0, 2));
     $("bq-sect").innerHTML = '<option value="">전체</option>' + sects.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("");
     $("bq-sect").value = s.sect;
-    $("bq-stat").value = s.stat; $("bq-name").value = s.name; $("bq-text").value = s.text;
-    $("bq-min").value = s.min ?? ""; $("bq-max").value = s.max ?? ""; $("bq-tmode").value = s.tmode; $("bq-amt").value = s.amt;
-    $("bq-text").placeholder = s.tmode === "meaning" ? "예: 산불 감시용 드론 임차" : "예: 드론";
+    $("bq-stat").value = s.stat;
+    if (s.text) $("bq-scope").value = s.tmode; else if (s.name) $("bq-scope").value = "name";
+    $("bq-q").value = $("bq-scope").value === "name" ? s.name : s.text; setPh();
+    $("bq-min").value = s.min ?? ""; $("bq-max").value = s.max ?? ""; $("bq-amt").value = s.amt;
     const label = (k) => (k === "biz_ids" ? "체크한 예산서" : (B_DIMS.find((d) => d[0] === k) || [k, k])[1]);
-    const shown = (k, v) => k === "biz_ids" ? `${v.split(",").length}건` : k === "field" ? (B.fields.find((x) => x[0] === v) || [0, v])[1]
-      : k === "sector" ? (B.sects.find((x) => x[0] === v) || [0, v])[1] : dimLabel(k, k === "government" ? v + " " + (B.lafs.find((l) => l[0] === v) || []).slice(1, 3).join(" ") : v);
-    $("b-extra").innerHTML = Object.entries(s.extra).map(([k, v]) => `<button type="button" class="chip on" data-x="${k}">${esc(label(k))}: ${esc(shown(k, v))} ×</button>`).join("");
+    const shown = (k, v) => k === "biz_ids" ? `${v.split(",").length}건` : k === "field" ? find(B.fields, v)
+      : k === "sector" ? find(B.sects, v) : dimLabel(k, k === "government" ? v + " " + (B.lafs.find((l) => l[0] === v) || []).slice(1, 3).join(" ") : v);
+    const rest = (k) => { const x = { ...s.extra }; delete x[k]; return { b_x: Object.keys(x).length ? JSON.stringify(x) : "" }; };
+    const AMT = { fin: "최종", bon: "당초", line: "산출근거 한 줄" }, man = (v) => (v ? short(v * 1e4) : "");
+    // 건 조건을 모두 칩으로: 누르면 그 조건만 뺀다
+    const chips = [
+      ...s.gov.map((c) => { const l = B.lafs.find((x) => x[0] === c); return [l ? `${l[1]} ${l[2]}` : c, { b_gov: s.gov.filter((x) => x !== c).join(",") }]; }),
+      s.name && [`사업명: ${s.name}`, { b_name: "" }],
+      s.text && [`산출근거 ${s.tmode === "meaning" ? "뜻" : "낱말"}: ${s.text}`, { b_text: "", b_tmode: "", b_sort: "" }],
+      s.fld && [`분야: ${find(B.fields, s.fld)}`, { b_fld: "", b_sect: "" }],
+      s.sect && [`부문: ${find(B.sects, s.sect)}`, { b_sect: "" }],
+      s.stat && [`통계목: ${s.stat} ${find(O.stats, s.stat) === s.stat ? "" : find(O.stats, s.stat)}`, { b_stat: "" }],
+      (s.min || s.max) && [`${AMT[s.amt]} ${man(s.min)}~${man(s.max)}`, { b_min: "", b_max: "", b_amt: "" }],
+      g.upper && [`광역: ${g.upper}`, { upper: "" }], g.type && [`유형: ${g.type}`, { type: "" }], g.acct && [`회계: ${g.acct}`, { acct: "" }],
+      g.pop && [`인구: ${dimLabel("pop_band", g.pop)}`, { pop: "" }],
+      ...Object.entries(s.extra).map(([k, v]) => [`${label(k)}: ${shown(k, v)}`, rest(k)]),
+    ].filter(Boolean);
+    const btn = (t, p, cls) => `<button type="button" class="chip ${cls}" data-clear='${esc(JSON.stringify(p))}'>${esc(t)}</button>`;
+    $("b-extra").innerHTML = chips.map(([t, p]) => btn(t + " ×", { ...p, b_node: "", b_page: "" }, "on")).join("") + (chips.length ? btn("모두 지우기", CLEAR_ALL, "clear") : "");
     $("b-sort").value = s.sort;
     document.querySelectorAll("#b-views button").forEach((b) => b.classList.toggle("on", b.dataset.v === s.view));
     document.querySelectorAll("#b-modes button").forEach((b) => b.classList.toggle("on", b.dataset.m === s.mode));
@@ -223,6 +243,8 @@ else (() => {
     const on = route() === "budget";
     $("layout").classList.toggle("wide", on);
     $("p-toggle").hidden = on;
+    const fb = document.querySelector(".filters"); // 위쪽 공통 조건을 이 탭에서는 '조건 더 보기' 안으로
+    if (on) $("bq-global").append(fb); else if (fb.parentElement.id === "bq-global") $("layout").before(fb);
     if (!on) return;
     const my = ++token;
     try { await init(); } catch { msg("세부사업 표를 받지 못했습니다. 새로고침해 주세요."); return; }
@@ -231,8 +253,8 @@ else (() => {
     const f = filtersOf(s, readState()), key = JSON.stringify(f);
     const clear = (t) => { found = { key: "", ids: [] }; sorted = { key: "", ids: [] }; msg(t);
       ["b-tree", "bs-table", "b-pager", "b-head", "bp-table"].forEach((id) => ($(id).innerHTML = "")); renderBar(s); };
-    if (!Object.keys(f).length) return clear("조건을 하나 이상 넣고 검색하세요. 예: 세부사업명 '축제' + 자치단체 문경시·가평군, 통계목 '20103 행사운영비'.");
-    if (found.key !== key) {
+    if (!Object.keys(f).length) { if (found.key !== key) found = { key, ids: Array.from(B.cols.name, (_, i) => i), ranked: false }; } // 조건 없음 = 전국(서버 안 부름)
+    else if (found.key !== key) {
       msg("검색 중…");
       try { const r = await post("/api/budget_search", { filters: f }, 40000); if (my !== token) return; found = { key, ids: r.ids, ranked: r.ranked }; }
       catch (e) { if (my === token) clear(e.message); return; }
@@ -266,7 +288,7 @@ else (() => {
     const crumbs = s.node.map((p, k) => { const i = ids[0] ?? found.ids.find((x) => inPath(B, x, s.node.slice(0, k + 1)));
       return `<a href="#" data-n='${esc(JSON.stringify(s.node.slice(0, k + 1).map((q) => [q.k, q.v])))}'>${esc(i == null ? p.v : bLabel(B, p.k, i))}</a>`; });
     const rank = found.ranked ? ` <span class="m">· 산출근거 뜻 검색: 관련도 높은 최대 500건 안에서 다른 조건을 겁니다</span>` : "";
-    $("b-head").innerHTML = `검색 결과 <b>${found.ids.length.toLocaleString()}</b>건` + (s.node.length ? ` · 범위 <a href="#" data-n="[]">전체</a> › ${crumbs.join(" › ")} <b>${ids.length.toLocaleString()}</b>건` : "") + ` · 최종 합계 <b title="${won(fin)}">${short(fin)}</b> <span class="m">(세부사업 전체 금액)</span>` + rank;
+    $("b-head").innerHTML = `${found.key === "{}" ? "전국 세부사업" : "검색 결과"} <b>${found.ids.length.toLocaleString()}</b>건` + (s.node.length ? ` · 범위 <a href="#" data-n="[]">전체</a> › ${crumbs.join(" › ")} <b>${ids.length.toLocaleString()}</b>건` : "") + ` · 최종 합계 <b title="${won(fin)}">${short(fin)}</b> <span class="m">(세부사업 전체 금액)</span>` + rank;
   }
 
   // ── 목록 ──
@@ -393,17 +415,16 @@ else (() => {
   const setSel = (ids) => { history = []; capped = ids.length > B_PICK; setParams({ b_sel: ids.slice(0, B_PICK).join(",") }); };
   $("bq").onsubmit = (e) => {
     e.preventDefault();
-    const gov = state().gov.concat($("bq-gov").value ? [$("bq-gov").value] : []), meaning = $("bq-tmode").value === "meaning";
+    const gov = state().gov.concat($("bq-gov").value ? [$("bq-gov").value] : []), sc = $("bq-scope").value, q = $("bq-q").value.trim(), meaning = sc === "meaning";
     $("bq-gov").value = "";
     setParams({ b_gov: [...new Set(gov)].join(","), b_fld: $("bq-fld").value, b_sect: $("bq-sect").value, b_stat: $("bq-stat").value.trim().split(" ")[0],
-      b_name: $("bq-name").value.trim(), b_text: $("bq-text").value.trim(), b_min: $("bq-min").value, b_max: $("bq-max").value, b_node: "", b_page: "",
-      b_tmode: meaning ? "meaning" : "", b_amt: $("bq-amt").value === "fin" ? "" : $("bq-amt").value, b_sort: meaning && $("bq-text").value.trim() ? "rel" : state().sort === "rel" ? "" : state().sort });
+      b_name: sc === "name" ? q : "", b_text: sc === "name" ? "" : q, b_min: $("bq-min").value, b_max: $("bq-max").value, b_node: "", b_page: "",
+      b_tmode: meaning ? "meaning" : "", b_amt: $("bq-amt").value === "fin" ? "" : $("bq-amt").value, b_sort: meaning && q ? "rel" : state().sort === "rel" ? "" : state().sort });
   };
   $("bq-gov").onchange = () => { if ($("bq-gov").value) $("bq").requestSubmit(); };
   $("bq-fld").onchange = () => ($("bq-sect").value = "");
-  $("bq-reset").onclick = () => setParams({ b_gov: "", b_fld: "", b_sect: "", b_stat: "", b_name: "", b_text: "", b_min: "", b_max: "", b_x: "", b_node: "", b_page: "", b_tmode: "", b_amt: "", b_sort: "" });
-  $("bq-govs").onclick = (e) => { const c = e.target.dataset.rm; if (c) setParams({ b_gov: state().gov.filter((x) => x !== c).join(","), b_node: "", b_page: "" }); };
-  $("b-extra").onclick = (e) => { const k = e.target.dataset.x; if (!k) return; const x = { ...state().extra }; delete x[k]; setParams({ b_x: Object.keys(x).length ? JSON.stringify(x) : "", b_node: "", b_page: "" }); };
+  $("bq-scope").onchange = setPh;
+  $("b-extra").onclick = (e) => { const c = e.target.dataset.clear; if (c) setParams(JSON.parse(c)); };
   $("b-sort").onchange = () => setParams({ b_sort: $("b-sort").value, b_page: "" });
   $("b-views").onclick = (e) => { const v = e.target.dataset.v; if (v) setParams({ b_view: v === "pivot" ? "pivot" : "" }); };
   $("b-modes").onclick = (e) => { const m = e.target.dataset.m; if (m) { expanded = new Set(["[]"]); setParams({ b_tree: m === "area" ? "area" : "", b_node: "", b_page: "" }); } };

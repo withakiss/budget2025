@@ -12,7 +12,8 @@ body { margin: 0; background: #fff; color: #000; font: 15px/1.4 Pretendard, Aria
 header { padding: 20px 24px 0; max-width: 1280px; margin: 0 auto; }
 h1 { font-size: 24px; font-weight: 500; margin: 0 0 4px; color: var(--ink); letter-spacing: -0.02em; }
 .meta { font-size: 12px; color: var(--muted); }
-nav { display: flex; gap: 8px; margin: 16px 0 0; border-bottom: 1px solid var(--line); }
+nav { display: flex; gap: 8px; margin: 16px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav a { white-space: nowrap; flex: none; }
 nav a { padding: 10px 14px; font-size: 15px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a.on { color: var(--ink); border-color: var(--ink); font-weight: 500; }
 main { max-width: 1280px; margin: 0 auto; padding: 16px 24px 48px; }
@@ -93,14 +94,18 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #err { display: none; } #err.show { display: block; background: #fff3e0; color: #5c3a10; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
 .layout.wide { grid-template-columns: minmax(0, 1fr); } .layout.wide #panel { display: none; }
-#bq { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; align-items: end; }
-#bq label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-#bq input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
-#bq select { min-width: 0; width: 100%; }
-#bq .pair { display: flex; gap: 4px; } #bq .pair select { width: auto; flex: none; } #bq .pair input { flex: 1; min-width: 0; width: 100%; }
-#bs-table .hit { margin-top: 2px; }
-#bq .act { display: flex; gap: 6px; } #bq .act button[type=submit] { background: var(--ink); color: #fff; border: 0; }
-#bq-govs, #b-extra { margin: 8px 0 0; }
+#bq .main { display: flex; flex-wrap: wrap; gap: 8px; }
+#bq .main select, #bq .main input, #bq .main button { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; }
+#bq .main #bq-q { flex: 1 1 260px; min-width: 0; } #bq .main #bq-gov { max-width: 220px; } #bq .main .go { background: var(--ink); color: #fff; border: 0; }
+#bq-more { margin-top: 10px; } #bq-more summary { font-size: 13px; color: var(--blue-d); font-weight: 500; }
+#bq-more .more { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; padding: 12px; background: var(--th); border-radius: 8px; }
+#bq-more label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+#bq-more input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; width: 100%; }
+#bq-more select { min-width: 0; width: 100%; } #bq-more .amt { grid-column: 1 / -1; } #bq-more .amt .pair { max-width: 520px; }
+#bq .pair { display: flex; gap: 4px; align-items: center; } #bq .pair select { width: auto; flex: none; } #bq .pair input { flex: 1; }
+#bq-global { grid-column: 1 / -1; } #bq-global .filters { margin: 0; } #bq-global #reset { display: none; }
+#b-extra { margin: 10px 0 0; } #b-extra .clear { background: none; color: var(--muted); text-decoration: underline; }
+#bs-table .hit { margin-top: 2px; } #e-table .m { font-size: 12px; color: var(--muted); font-weight: 400; }
 .bwrap { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 12px; }
 #b-treebox { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; font-size: 13px; }
 #b-treebox summary { font-weight: 500; color: var(--ink); }
@@ -214,34 +219,38 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
   <section data-tab="budget" class="card bsec" hidden>
     <h2>예산서 검색 — 전국 자치단체 세출예산서</h2>
     <form id="bq" role="search" aria-label="예산서 검색 조건">
-      <label>자치단체 추가(여러 곳)<select id="bq-gov"><option value="">선택하면 추가</option></select></label>
-      <label>분야<select id="bq-fld"><option value="">전체</option></select></label>
-      <label>부문<select id="bq-sect"><option value="">전체</option></select></label>
-      <label>통계목(코드·이름)<input id="bq-stat" list="bq-stats" maxlength="40" placeholder="예: 20103 행사운영비"></label>
-      <label>세부사업명 낱말<input id="bq-name" maxlength="50" placeholder="예: 축제"></label>
-      <label>산출근거 검색 <span class="pair"><select id="bq-tmode" aria-label="산출근거 검색 방식"><option value="word">낱말</option><option value="meaning">뜻</option></select><input id="bq-text" maxlength="100" placeholder="예: 드론" aria-label="산출근거 검색어"></span></label>
-      <label>금액 기준<select id="bq-amt"><option value="fin">세부사업 최종</option><option value="bon">세부사업 당초</option><option value="line">산출근거 한 줄(본예산)</option></select></label>
-      <label>금액(만원) 이상<input id="bq-min" type="number" min="0" step="any" inputmode="numeric" placeholder="예: 10000 = 1억"></label>
-      <label>금액(만원) 이하<input id="bq-max" type="number" min="0" step="any" inputmode="numeric"></label>
-      <div class="act"><button type="button" class="btn" id="bq-reset">초기화</button><button type="submit" class="btn">검색</button></div>
+      <div class="main">
+        <select id="bq-scope" aria-label="검색 대상"><option value="name">사업명</option><option value="word">산출근거 낱말</option><option value="meaning">산출근거 뜻</option></select>
+        <input id="bq-q" maxlength="100" placeholder="사업명 검색 (예: 축제)" aria-label="검색어">
+        <select id="bq-gov" aria-label="자치단체 추가"><option value="">자치단체 추가</option></select>
+        <button type="submit" class="btn go">검색</button>
+      </div>
+      <details id="bq-more"><summary>조건 더 보기</summary>
+        <div class="more">
+          <label>분야<select id="bq-fld"><option value="">전체</option></select></label>
+          <label>부문<select id="bq-sect"><option value="">전체</option></select></label>
+          <label>통계목<input id="bq-stat" list="bq-stats" maxlength="40" placeholder="코드나 이름 (예: 20103)"></label>
+          <label class="amt">금액(만원)<span class="pair"><select id="bq-amt" aria-label="금액 기준"><option value="fin">세부사업 최종</option><option value="bon">세부사업 당초</option><option value="line">산출근거 한 줄</option></select><input id="bq-min" type="number" min="0" step="any" inputmode="numeric" placeholder="이상" aria-label="금액 이상(만원)"><span>~</span><input id="bq-max" type="number" min="0" step="any" inputmode="numeric" placeholder="이하" aria-label="금액 이하(만원)"></span></label>
+          <div id="bq-global"></div>
+          <div><button type="submit" class="btn">적용</button></div>
+        </div>
+      </details>
       <datalist id="bq-stats"></datalist>
     </form>
-    <div class="chips" id="bq-govs" aria-label="고른 자치단체"></div>
-    <div class="chips" id="b-extra" aria-label="추가 조건(누르면 뺌)"></div>
-    <p class="note">회계연도 2025 · 위쪽 광역·유형·회계·인구 조건도 함께 적용됩니다.</p>
+    <div class="chips" id="b-extra" aria-label="건 조건(누르면 뺌)"></div>
     <div class="note" id="b-msg" role="status"></div>
     <div class="bwrap">
       <details id="b-treebox" open><summary>트리</summary>
         <div class="chips" id="b-modes" style="margin:6px 0"><button type="button" class="chip" data-m="fld">기능별</button><button type="button" class="chip" data-m="area">지역별</button></div>
         <div id="b-tree"></div>
-        <p class="m" style="font-size:12px;color:var(--muted)">세부사업 수 · 최종(세부사업 전체 금액). 이름을 누르면 목록·분석 범위가 그 마디로 좁혀집니다.</p>
+        <p class="m">세부사업 수 · 최종. 이름을 누르면 범위가 좁혀집니다.</p>
       </details>
       <div>
         <div class="row"><span class="chips" id="b-views"><button type="button" class="chip" data-v="list">예산서 목록</button><button type="button" class="chip" data-v="pivot">비정형 분석</button></span></div>
         <div id="b-head"></div>
         <div id="b-list">
           <div class="row">정렬 <select id="b-sort" aria-label="정렬"><option value="rel">관련도순(뜻 검색)</option><option value="fin">최종예산 큰 순</option><option value="bon">당초예산 큰 순</option><option value="chg">증감률 큰 순</option><option value="name">사업명 가나다순</option><option value="gov">자치단체순</option></select>
-            <button type="button" class="chip" id="bs-csv">목록 CSV</button><span class="m">사업을 누르면 상세(차수·통계목·재원·산출근거), 체크하면 비교·AI 질문</span></div>
+            <button type="button" class="chip" id="bs-csv">목록 CSV</button><span class="m">사업명을 누르면 상세, 체크하면 비교·AI 질문</span></div>
           <div class="scroll" style="max-height:none"><table id="bs-table"></table></div>
           <div id="b-pager"></div>
         </div>

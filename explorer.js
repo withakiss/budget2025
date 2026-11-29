@@ -21,7 +21,8 @@ function explore(B, st, f) {
       || (sect !== -1 && C.sect[i] !== sect) || (pb !== -1 && C.pbiz[i] !== pb) || (ub !== -1 && C.ubiz[i] !== ub)) continue;
     const [k, label] = key(i);
     let r = g.get(k);
-    if (!r) g.set(k, (r = { key: k, label, bon: 0, fin: 0, n: 0, ...(level === "세부사업" ? { biz: i } : {}) }));
+    if (!r) g.set(k, (r = { key: k, label, bon: 0, fin: 0, n: 0, top: i, ...(level === "세부사업" ? { biz: i } : {}) }));
+    if (Math.abs(C.fin[i] - C.bon[i]) > Math.abs(C.fin[r.top] - C.bon[r.top])) r.top = i; // 증감이 가장 큰 세부사업(극단 증감률 이유)
     r.bon += C.bon[i]; r.fin += C.fin[i]; r.n += 1;
     total.bon += C.bon[i]; total.fin += C.fin[i]; total.n += 1;
   }
@@ -63,20 +64,26 @@ else (() => {
     // 막대(상위 20)
     const top = r.rows.slice(0, 20);
     const box = $("e-chart").parentElement;
-    box.style.display = top.length ? "" : "none";
-    if (top.length && typeof Chart !== "undefined") {
+    box.style.display = top.length > 1 ? "" : "none"; // 막대 하나는 표와 같은 말
+    if (top.length > 1 && typeof Chart !== "undefined") {
       box.style.height = Math.max(160, top.length * 26 + 40) + "px";
       bar("e-chart", { type: "bar", data: { labels: top.map((x) => x.label.length > 24 ? x.label.slice(0, 23) + "…" : x.label), datasets: [{ data: top.map((x) => x.fin), backgroundColor: "#3f6fe8" }] },
         options: { indexAxis: "y", maintainAspectRatio: false, onClick: (_, el) => el[0] && go(top[el[0].index]), scales: { x: { ticks: { callback: short } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => won(c.raw) } } } } });
     }
     const tot = r.total.fin;
-    $("e-table").innerHTML = `<tr><th>${r.level}</th><th>당초</th><th>최종</th><th>증감률</th><th>세부사업 수</th><th>비중</th></tr>` +
+    $("e-table").innerHTML = `<tr><th>${r.level}</th><th>당초</th><th>최종</th><th>증감(추경)</th><th>세부사업 수</th><th>비중</th></tr>` +
       (r.rows.length ? r.rows.slice(0, 500).map((x, k) => `<tr class="click" data-k="${k}" tabindex="0"><td>${esc(x.label)}</td><td class="num" title="${won(x.bon)}">${short(x.bon)}</td>
-        <td class="num" title="${won(x.fin)}">${short(x.fin)}</td><td class="num ${sign(ratio(x.fin - x.bon, x.bon))}">${pct(ratio(x.fin - x.bon, x.bon), true)}</td>
+        <td class="num" title="${won(x.fin)}">${short(x.fin)}</td><td class="num ${sign(ratio(x.fin - x.bon, x.bon))}">${chg(x)}</td>
         <td class="num">${x.n.toLocaleString()}</td><td class="num">${pct(ratio(x.fin, tot))}</td></tr>`).join("")
         + (r.rows.length > 500 ? `<tr><td colspan="6" class="empty-cell">상위 500개만 보입니다. CSV 로 전체를 받으세요.</td></tr>` : "")
         : '<tr><td class="empty-cell" colspan="6">해당하는 사업 없음</td></tr>');
+  }
+  const plus = (v) => (v > 0 ? "+" : "") + short(v);
+  function chg(x) { // 당초가 작으면 증감률만으로는 오류처럼 보여, 증감액과 가장 크게 바뀐 세부사업을 함께 적는다
+    const d = x.fin - x.bon, t = x.top, td = B.cols.fin[t] - B.cols.bon[t];
+    return `${plus(d)}<div class="m">${x.bon ? pct(d / x.bon, true) : "당초 0"}</div>`
+      + (last.level !== "세부사업" && Math.abs(d) >= Math.max(x.bon, 1) * 10 ? `<div class="m">가장 큰 변동: ${esc(B.names[B.cols.name[t]])} ${plus(td)}</div>` : "");
   }
   function go(row) {
     if (last.level === "세부사업") return openBiz(row.biz);
