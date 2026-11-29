@@ -66,7 +66,7 @@ function filtersOf(s, g = {}) {
   if (s.sect) f.sector = s.sect;
   if (s.stat) f.stat_item = s.stat;
   if (s.name) f.name_contains = s.name;
-  if (s.text) f[s.tmode === "meaning" ? "text_meaning" : "text_contains"] = s.text;
+  if (s.text) f[s.tmode === "meaning" ? "meaning" : "keyword"] = s.text; // 키워드 = 사업명·산출근거(띄어쓰기 무시)
   const lo = s.min ? Math.round(s.min * 1e4) : null, hi = s.max ? Math.round(s.max * 1e4) : null; // 입력은 만원
   if (s.amt === "line") { if (lo != null || hi != null) f.line_amount = [lo, hi]; }
   else { const k = s.amt === "bon" ? "original" : "final"; if (lo != null) f["min_" + k] = lo; if (hi != null) f["max_" + k] = hi; }
@@ -176,7 +176,7 @@ else (() => {
     const num = (k) => { const v = +p.get(k); return v > 0 ? v : null; };
     return { gov: (p.get("b_gov") || "").split(",").filter((c) => /^\d{7}$/.test(c)), fld: p.get("b_fld") || "", sect: p.get("b_sect") || "", stat: p.get("b_stat") || "",
       name: (p.get("b_name") || "").slice(0, 50), text: (p.get("b_text") || "").slice(0, 50), min: num("b_min"), max: num("b_max"), extra, mode, node,
-      tmode: p.get("b_tmode") === "meaning" ? "meaning" : "word", amt: ["bon", "line"].includes(p.get("b_amt")) ? p.get("b_amt") : "fin",
+      tmode: p.get("b_tmode") === "meaning" ? "meaning" : "kw", amt: ["bon", "line"].includes(p.get("b_amt")) ? p.get("b_amt") : "fin",
       sel: [...new Set(ids)].slice(0, B_PICK), sort: p.get("b_sort") || (p.get("b_tmode") === "meaning" && p.get("b_text") ? "rel" : "fin"), page: Math.max(0, (+p.get("b_page") || 1) - 1), view: p.get("b_view") === "pivot" ? "pivot" : "list",
       row: B_DIMS.some((d) => d[0] === p.get("b_row")) ? p.get("b_row") : "government",
       col: p.get("b_col") === "-" ? "" : B_DIMS.some((d) => d[0] === p.get("b_col")) ? p.get("b_col") : "stat_group",
@@ -198,7 +198,7 @@ else (() => {
     if (matchMedia("(max-width: 900px)").matches) $("b-treebox").open = false;
   }
 
-  const PH = { name: "사업명 검색 (예: 축제)", word: "산출근거 키워드 (예: 드론)", meaning: "산출근거 의미 (예: 산불 감시용 드론 임차)" };
+  const PH = { kw: "사업명·산출근거 키워드 (예: 청년 창업)", meaning: "비슷한 뜻으로 찾기 (예: 산불 감시용 드론 임차)" };
   const setPh = () => ($("bq-q").placeholder = PH[$("bq-scope").value]);
   const CLEAR_ALL = { b_gov: "", b_fld: "", b_sect: "", b_stat: "", b_name: "", b_text: "", b_min: "", b_max: "", b_x: "", b_node: "", b_page: "", b_tmode: "", b_amt: "", b_sort: "", upper: "", type: "", acct: "", pop: "" };
   function fillForm(s) {
@@ -208,8 +208,8 @@ else (() => {
     $("bq-sect").innerHTML = '<option value="">전체</option>' + sects.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("");
     $("bq-sect").value = s.sect;
     $("bq-stat").value = s.stat;
-    if (s.text) $("bq-scope").value = s.tmode; else if (s.name) $("bq-scope").value = "name";
-    $("bq-q").value = $("bq-scope").value === "name" ? s.name : s.text; setPh();
+    if (s.text) $("bq-scope").value = s.tmode;
+    $("bq-q").value = s.text || s.name; setPh();
     $("bq-min").value = s.min ?? ""; $("bq-max").value = s.max ?? ""; $("bq-amt").value = s.amt;
     const label = (k) => (k === "biz_ids" ? "체크한 예산서" : (B_DIMS.find((d) => d[0] === k) || [k, k])[1]);
     const shown = (k, v) => k === "biz_ids" ? `${v.split(",").length}건` : k === "field" ? find(B.fields, v)
@@ -220,7 +220,7 @@ else (() => {
     const chips = [
       ...s.gov.map((c) => { const l = B.lafs.find((x) => x[0] === c); return [l ? `${l[1]} ${l[2]}` : c, { b_gov: s.gov.filter((x) => x !== c).join(",") }]; }),
       s.name && [`사업명: ${s.name}`, { b_name: "" }],
-      s.text && [`산출근거 ${s.tmode === "meaning" ? "의미" : "키워드"}: ${s.text}`, { b_text: "", b_tmode: "", b_sort: "" }],
+      s.text && [`${s.tmode === "meaning" ? "의미" : "키워드"}: ${s.text}`, { b_text: "", b_tmode: "", b_sort: "" }],
       s.fld && [`분야: ${find(B.fields, s.fld)}`, { b_fld: "", b_sect: "" }],
       s.sect && [`부문: ${find(B.sects, s.sect)}`, { b_sect: "" }],
       s.stat && [`통계목: ${s.stat} ${find(O.stats, s.stat) === s.stat ? "" : find(O.stats, s.stat)}`, { b_stat: "" }],
@@ -418,7 +418,7 @@ else (() => {
     const gov = state().gov.concat($("bq-gov").value ? [$("bq-gov").value] : []), sc = $("bq-scope").value, q = $("bq-q").value.trim(), meaning = sc === "meaning";
     $("bq-gov").value = "";
     setParams({ b_gov: [...new Set(gov)].join(","), b_fld: $("bq-fld").value, b_sect: $("bq-sect").value, b_stat: $("bq-stat").value.trim().split(" ")[0],
-      b_name: sc === "name" ? q : "", b_text: sc === "name" ? "" : q, b_min: $("bq-min").value, b_max: $("bq-max").value, b_node: "", b_page: "",
+      b_name: "", b_text: q, b_min: $("bq-min").value, b_max: $("bq-max").value, b_node: "", b_page: "",
       b_tmode: meaning ? "meaning" : "", b_amt: $("bq-amt").value === "fin" ? "" : $("bq-amt").value, b_sort: meaning && q ? "rel" : state().sort === "rel" ? "" : state().sort });
   };
   $("bq-gov").onchange = () => { if ($("bq-gov").value) $("bq").requestSubmit(); };

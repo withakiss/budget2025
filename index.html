@@ -210,8 +210,8 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h2>예산서 검색</h2>
     <form id="bq" role="search" aria-label="예산서 검색 조건">
       <div class="main">
-        <select id="bq-scope" aria-label="검색 대상"><option value="name">사업명</option><option value="word">산출근거(키워드)</option><option value="meaning">산출근거(의미)</option></select>
-        <input id="bq-q" maxlength="100" placeholder="사업명 검색 (예: 축제)" aria-label="검색어">
+        <select id="bq-scope" aria-label="검색 방식"><option value="kw">키워드</option><option value="meaning">의미</option></select>
+        <input id="bq-q" maxlength="100" placeholder="사업명·산출근거 키워드 (예: 청년 창업)" aria-label="검색어">
         <select id="bq-gov" aria-label="자치단체 추가"><option value="">자치단체 추가</option></select>
         <button type="submit" class="btn go">검색</button>
       </div>
@@ -341,7 +341,9 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     </ul>
     <h3>예산서 검색</h3>
     <ul>
-      <li>자치단체·분야·부문·통계목·사업명·산출근거·금액으로 세부사업을 찾고, 트리·목록·비정형 분석(행·열·값 교차표)으로 봅니다.</li>
+      <li>자치단체·분야·부문·통계목·검색어·금액으로 세부사업을 찾고, 트리·목록·비정형 분석(행·열·값 교차표)으로 봅니다.</li>
+      <li><b>키워드</b>: 사업명이나 산출근거에 검색어가 든 사업. 띄어쓰기는 무시합니다("청년 창업" = "청년창업").</li>
+      <li><b>의미</b>: 사례 검색과 같은 방식으로 뜻이 비슷한 사업을 관련도 순으로 최대 500건 찾습니다. 사업명에 검색어가 그대로 든 사업을 앞에 둡니다.</li>
       <li>체크한 예산서(최대 10건)는 비교·AI 질문·CSV 저장을 할 수 있습니다. AI는 체크한 예산서만 근거로 답하고, 근거에 없는 금액에는 "확인 필요"를 붙입니다.</li>
       <li>목록·트리 금액은 세부사업 전체 금액입니다. 통계목·회계 조건을 걸면 목록에 "조건 해당액"을, 비정형 분석에는 조건에 걸린 줄만 더한 금액을 보여 줍니다.</li>
     </ul>
