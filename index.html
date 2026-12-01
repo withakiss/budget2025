@@ -284,6 +284,29 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h3 style="font-size:14px;font-weight:500;margin:4px 0 8px">공시항목 편성현황</h3>
     <div class="scroll"><table id="s-items"></table></div>
   </section>
+  <section class="card">
+    <h2>유사단체 비교</h2>
+    <div class="tools">
+      <label hidden>기준 자치단체<select id="b-base"></select></label>
+      <label>분야<select id="b-fld"><option value="">전체</option></select></label>
+      <div><div class="m" style="font-size:12px;color:var(--muted)">비슷함의 기준</div><div id="b-crit">
+        <label><input type="checkbox" value="type">같은 유형</label><label><input type="checkbox" value="pop">인구</label>
+        <label><input type="checkbox" value="size">재정규모</label><label><input type="checkbox" value="fi">재정자립도</label></div></div>
+      <label>허용 범위<select id="b-tol"><option value="0.2">±20%</option><option value="0.3">±30%</option><option value="0.5">±50%</option></select></label>
+      <label>단체 더하기<select id="b-add"><option value="">선택</option></select></label>
+      <button type="button" class="btn" id="b-reset">조정 되돌리기</button>
+      <button type="button" class="btn csv" id="b-csv">CSV</button>
+    </div>
+    <div class="note" id="b-rule"></div>
+    <div class="note" id="b-stats"></div>
+    <div class="scroll"><table id="b-table"></table></div>
+  </section>
+  <section class="card">
+    <h2 data-term="간주">차수별 증감</h2>
+    <div class="scroll"><table id="cmp-ver"></table></div>
+    <p class="note">내시 금액과 결산 금액은 이 자료에 없습니다.</p>
+  </section>
+  </section>
   <section data-tab="book" hidden>
   <div class="card booktop">
     <h2>예산서 조회</h2>
@@ -389,29 +412,6 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
         <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="a-dclear">초기화</button><button type="submit" class="btn go" value="ok">확인</button><button type="submit" class="btn" value="cancel">닫기</button></div>
       </form>
     </dialog>
-  </section>
-  </section>
-  <section class="card">
-    <h2>유사단체 비교</h2>
-    <div class="tools">
-      <label hidden>기준 자치단체<select id="b-base"></select></label>
-      <label>분야<select id="b-fld"><option value="">전체</option></select></label>
-      <div><div class="m" style="font-size:12px;color:var(--muted)">비슷함의 기준</div><div id="b-crit">
-        <label><input type="checkbox" value="type">같은 유형</label><label><input type="checkbox" value="pop">인구</label>
-        <label><input type="checkbox" value="size">재정규모</label><label><input type="checkbox" value="fi">재정자립도</label></div></div>
-      <label>허용 범위<select id="b-tol"><option value="0.2">±20%</option><option value="0.3">±30%</option><option value="0.5">±50%</option></select></label>
-      <label>단체 더하기<select id="b-add"><option value="">선택</option></select></label>
-      <button type="button" class="btn" id="b-reset">조정 되돌리기</button>
-      <button type="button" class="btn csv" id="b-csv">CSV</button>
-    </div>
-    <div class="note" id="b-rule"></div>
-    <div class="note" id="b-stats"></div>
-    <div class="scroll"><table id="b-table"></table></div>
-  </section>
-  <section class="card">
-    <h2 data-term="간주">차수별 증감</h2>
-    <div class="scroll"><table id="cmp-ver"></table></div>
-    <p class="note">내시 금액과 결산 금액은 이 자료에 없습니다.</p>
   </section>
   </section>
   <section data-tab="unit" class="card" hidden>
