@@ -71,9 +71,6 @@ nav { align-items: center; }
 nav span.off { padding: 10px 14px; font-size: 15px; color: rgba(0,0,0,.3); }
 nav button { margin-left: auto; font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.layout.closed { grid-template-columns: minmax(0, 1fr); } .layout.closed #panel { display: none; }
-#panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; }
-#panel h2 { margin: 0; }
 #p-form { display: flex; gap: 6px; }
 #p-q { flex: 1; font: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
 #p-form button { font: inherit; font-size: 14px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--ink); color: #fff; cursor: pointer; }
@@ -93,7 +90,7 @@ nav button { margin-left: auto; font: inherit; font-size: 13px; padding: 6px 12p
 #p-list .w { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #dbe8fb; color: var(--blue-d); margin-right: 4px; }
 #p-list .l { margin-top: 6px; font-size: 12px; color: #333; background: var(--th); border-radius: 4px; padding: 4px 8px; }
 .about { line-height: 1.6; font-size: 14px; } .about h3 { font-size: 15px; font-weight: 500; margin: 16px 0 6px; }
-@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } #panel { position: static; max-height: none; } }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; font-size: 13px; }
 .tools label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 #b-crit label { display: inline-flex; gap: 4px; align-items: center; color: #000; font-size: 13px; margin-right: 8px; }
@@ -115,7 +112,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #e-crumbs { font-size: 14px; margin: 4px 0 10px; } #e-crumbs a { color: var(--blue-d); text-decoration: none; }
 #err { display: none; } #err.show { display: block; background: #fff3e0; color: #5c3a10; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
-.layout.wide { grid-template-columns: minmax(0, 1fr); } .layout.wide #panel { display: none; }
+
 #bq .main { display: flex; flex-wrap: wrap; gap: 8px; }
 #bq .main select, #bq .main input, #bq .main button { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; }
 #bq .main #bq-q { flex: 1 1 260px; min-width: 0; } #bq .main #bq-gov { max-width: 220px; } #bq .main .go { background: var(--ink); color: #fff; border: 0; }
@@ -138,15 +135,13 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #b-head { font-size: 14px; margin: 4px 0 8px; } #b-head a { color: var(--blue-d); text-decoration: none; }
 .bsec .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
 #b-pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; font-size: 13px; }
-#bs-table td a, #b-cmp-body a, #b-ai a { color: var(--blue-d); text-decoration: none; }
+#bs-table td a, #b-cmp-body a { color: var(--blue-d); text-decoration: none; }
 #bp-vals label { display: inline-flex; gap: 3px; align-items: center; margin-right: 6px; font-size: 13px; }
 #b-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 10px rgba(1,1,32,.08); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 14px; }
 #b-bar .go { background: var(--ink); color: #fff; border: 0; }
 .bpanel { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 14px 0 80px; }
 .bpanel h3 { font-size: 14px; font-weight: 500; margin: 14px 0 6px; } .bpanel h2 { margin: 0; }
 .cmp-calc { display: grid; gap: 10px; overflow-x: auto; }
-#b-ai-form { display: flex; gap: 6px; margin: 8px 0; } #b-ai-q { flex: 1; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
-.ai-a { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; } .ai-a .q { font-weight: 500; margin: 0 0 6px; } .ai-a .a { line-height: 1.6; }
 .w { color: var(--neg); font-size: 13px; }
 .asec .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; font-size: 13px; } .asec .arow .m { flex: 1 1 200px; font-size: 14px; color: var(--ink); }
 #a-set { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; } #a-dims label { display: inline-flex; gap: 3px; align-items: center; margin-right: 8px; }
@@ -501,40 +496,38 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
       <li>결산집행률 = 365 세출결산 ÷ 365 최종예산액. 회계를 고르면 표시하지 않습니다.</li>
       <li>경남본청·양산시·합천군·제주본청은 e호조 코드를 365 코드로 바꿨습니다.</li>
     </ul>
-    <h3>요약</h3>
+    <h3>통계목 검색</h3>
     <ul>
-      <li>유형평균 = 같은 유형·인구 ±30% 자치단체 값의 평균입니다(행안부 공식 유형 분류가 아님). 비율은 비율의 평균입니다.</li>
-      <li>재원 구성은 세입이 아니라 세출의 재원입니다.</li>
-      <li>재원별 세입, 재정자립도 등 5대 지표, 중기재정계획·성과계획서·교부세 항목, 공무원 일·숙직비는 세출예산서에 없어 넣지 않았습니다.</li>
+      <li>산출근거 1단계 행에서 경비 키워드(띄어쓰기 무시)가 들어 있는 행을 찾아, 통계목별로 편성한 자치단체 수와 비율을 집계합니다.</li>
+      <li>편성 현황이며 적정성은 지방자치단체 예산편성 운영기준에 따릅니다. 같은 키워드라도 대상에 따라 과목이 다를 수 있습니다.</li>
     </ul>
-    <h3>벤치마킹</h3>
+    <h3>예산서 조회</h3>
     <ul>
-      <li>1인당 = 최종예산 ÷ 인구. 비교 단체가 3개보다 적으면 허용 범위를 20%p 넓힙니다.</li>
-    </ul>
-    <h3>단가 비교</h3>
-    <ul>
-      <li>계산식(예: 200,000원 × 12월 × 50명)의 첫 금액을 단가로 보고, 단위(예: 명·월)가 같은 것끼리 비교합니다. 본예산 기준입니다.</li>
-      <li>재원별로 나뉜 줄이 있어 계산식의 합과 예산액이 다를 수 있습니다.</li>
-    </ul>
-    <h3>사례 검색</h3>
-    <ul>
-      <li>사업명과 산출근거를 의미로 찾습니다. 검색 서버에 연결되지 않으면 사업명에 검색어가 들어간 사업을 찾습니다.</li>
-      <li>질문 내용과 접속 주소는 저장하지 않습니다. 한 사람당 화면 조회는 분당 60회·하루 2,000회, AI 질문은 분당 3회·하루 100회까지 쓸 수 있습니다.</li>
-    </ul>
-    <h3>예산서 검색</h3>
-    <ul>
-      <li>자치단체·분야·부문·통계목·검색어·금액으로 세부사업을 찾고, 트리·목록·비정형 분석(행·열·값 교차표)으로 봅니다.</li>
-      <li><b>키워드</b>: 사업명이나 산출근거에 검색어가 든 사업. 띄어쓰기는 무시합니다("청년 창업" = "청년창업").</li>
-      <li><b>의미</b>: 사례 검색과 같은 방식으로 뜻이 비슷한 사업을 관련도 순으로 최대 500건 찾습니다. 사업명에 검색어가 그대로 든 사업을 앞에 둡니다.</li>
-      <li>체크한 예산서(최대 10건)는 비교·AI 질문·CSV 저장을 할 수 있습니다. AI는 체크한 예산서만 근거로 답하고, 근거에 없는 금액에는 "확인 필요"를 붙입니다.</li>
-      <li>목록·트리 금액은 세부사업 전체 금액입니다. 통계목·회계 조건을 걸면 목록에 "조건 해당액"을, 비정형 분석에는 조건에 걸린 줄만 더한 금액을 보여 줍니다.</li>
-    </ul>
-    <h3>예산서 분석</h3>
-    <ul>
-      <li>산출근거 1단계 줄을 사업 단계별로 펼쳐 세부사업 소계와 재원별 금액을 봅니다. 2단계 이하 내역은 예산합계를 두 번 누르면 나오는 상세에 있습니다.</li>
-      <li>지역·부서·회계·분야·부문·사업·차수·편성목·통계목·산출근거 버튼을 누르면 목록이 뜹니다. 찾아서 체크한 값만 봅니다. 지역은 전국·시도 전체·자치단체를 고를 수 있습니다.</li>
-      <li>조건은 줄마다 겁니다. 통계목이나 산출근거를 고르면 그 줄만 더합니다. 한 번에 10만 줄까지 볼 수 있어, 전국은 다른 조건을 함께 골라야 합니다.</li>
+      <li>조회 방식은 3가지입니다. 예산서(사업 계층 목록), 검색(키워드, 의미), 분석(행 단위 피벗)입니다.</li>
+      <li>키워드 검색은 사업명이나 산출근거에 검색어가 들어 있는 사업을 찾고, 띄어쓰기는 무시합니다. 의미 검색은 뜻이 비슷한 사업을 관련도 순으로 최대 500건 찾습니다.</li>
+      <li>차수는 n차 추경까지 선택할 수 있습니다. 자치단체마다 그 단체의 n번째 추경 확정일까지의 모든 차수를 합산합니다. 예산서 목록은 최종 기준입니다.</li>
+      <li>합본 예산서(xlsx)는 선택한 자치단체 1개를 인쇄 예산서 양식(사업 계층, 통계목, 산출근거, 기정액, 증감액, 계, 단위 천원)으로 만듭니다.</li>
+      <li>분석의 조건은 행마다 적용되며 한 번에 10만 행까지 조회할 수 있습니다. 전국 조회는 다른 조건을 함께 선택해야 합니다.</li>
       <li>편성목 이름은 지방자치단체 예산편성 운영기준 별표 11을 따릅니다. 국고보조사업명과 결산은 받은 예산서 자료에 없습니다.</li>
+    </ul>
+    <h3>유사사업 검색</h3>
+    <ul>
+      <li>사업명과 산출근거를 의미로 검색합니다. 검색 서버에 연결되지 않으면 사업명에 검색어가 들어간 사업을 검색합니다.</li>
+    </ul>
+    <h3>단가 검색</h3>
+    <ul>
+      <li>산출식(예: 200,000원 × 12월 × 50명)의 첫 금액을 단가로 보고, 단위가 같은 것끼리 비교합니다. 본예산 기준입니다.</li>
+      <li>재원별로 나뉜 행이 있어 산출식의 합과 예산액이 다를 수 있습니다.</li>
+    </ul>
+    <h3>비교</h3>
+    <ul>
+      <li>요약: 유형평균은 같은 유형, 인구 ±30% 자치단체 값의 평균입니다(행정안전부 공식 유형 분류가 아님). 재원 구성은 세입이 아니라 세출의 재원입니다.</li>
+      <li>유사단체 비교: 1인당 = 최종예산 ÷ 인구입니다. 비교 단체가 3개보다 적으면 허용 범위를 20%p 넓힙니다.</li>
+      <li>차수별 증감: 본예산은 금액, 그 밖의 차수는 증감액입니다. 내시 금액과 결산 금액은 이 자료에 없습니다.</li>
+    </ul>
+    <h3>이용 제한</h3>
+    <ul>
+      <li>검색어와 접속 주소는 저장하지 않습니다. 화면 및 API는 IP당 분당 60회, 하루 2,000회입니다. 파일 및 합본 예산서 다운로드는 분당 2회, 하루 10회입니다.</li>
     </ul>
   </section>
   </div>

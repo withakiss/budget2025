@@ -153,7 +153,7 @@ function render() {
   $("t-table").textContent = `자치단체별 (${rows.length}개)`;
   const cols = [["upper", "광역"], ["name", "자치단체"], ["type", "유형"], ["bon", "당초", 1], ["fin", "최종", 1], ["chg", "증감률", 1], ["f365", "365 최종", 1], ["s365", "365 결산", 1], ["exe", "집행률", 1]];
   $("laf").innerHTML = `<tr>${cols.map(([k, t, n]) => (n ? `<th class="sort${k === sortKey ? " on" : ""}" aria-sort="${k === sortKey ? (sortDir > 0 ? "descending" : "ascending") : "none"}"><button type="button" data-k="${k}">${t}</button></th>` : `<th>${t}</th>`)).join("")}</tr>` +
-    (rows.length ? rows.map((r) => `<tr><td>${esc(r.upper)}</td><td><a href="#summary?s_gov=${esc(r.code)}" title="이 자치단체 요약 조회">${esc(r.name)}</a></td><td>${esc(r.type)}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${sign(r.chg)}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
+    (rows.length ? rows.map((r) => `<tr><td>${esc(r.upper)}</td><td><a href="#compare?s_gov=${esc(r.code)}" title="이 자치단체 요약 조회">${esc(r.name)}</a></td><td>${esc(r.type)}</td><td class="num" title="${won(r.bon)}">${short(r.bon)}</td><td class="num" title="${won(r.fin)}">${short(r.fin)}</td><td class="num ${sign(r.chg)}">${pct(r.chg, true)}</td><td class="num" title="${won(r.f365)}">${short(r.f365)}</td><td class="num" title="${won(r.s365)}">${short(r.s365)}</td><td class="num">${pct(r.exe)}</td></tr>`).join("")
       : `<tr>${cols.map(() => "<td>-</td>").join("")}</tr>`);
 }
 const sum = (o) => (Array.isArray(o) ? o : Object.values(o)).reduce((x, y) => x + y, 0);

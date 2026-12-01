@@ -151,7 +151,7 @@ if (typeof module !== "undefined") module.exports = { treeChildren, sortIds, fil
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   let B = null, O = null, token = 0, found = { key: "", ids: [] }, sorted = { key: "", ids: [] }, extras = new Map(), piv = { key: "", res: null, err: "" };
-  let cmp = { key: "", data: null }, showCmp = false, showAi = false, history = [], expanded = new Set(['[]']);
+  let cmp = { key: "", data: null }, showCmp = false, expanded = new Set(['[]']);
   const N = (v) => (v == null || isNaN(Number(v)) ? null : Number(v));
   const fmtV = (k, v) => (v == null ? "-" : ["original", "final", "change"].includes(k) ? short(v) : ["change_rate", "share", "budget_ratio"].includes(k) ? pct(v, k === "change_rate") : k === "per_capita" ? Number(v).toLocaleString("ko-KR") + "원" : Number(v).toLocaleString("ko-KR"));
   const msg = (t) => ($("b-msg").textContent = t);
@@ -392,7 +392,7 @@ else (() => {
 
   // ── 이벤트 ──
   let capped = false;
-  const setSel = (ids) => { history = []; capped = ids.length > B_PICK; setParams({ b_sel: ids.slice(0, B_PICK).join(",") }); };
+  const setSel = (ids) => { capped = ids.length > B_PICK; setParams({ b_sel: ids.slice(0, B_PICK).join(",") }); };
   $("bq").onsubmit = (e) => {
     e.preventDefault();
     const gov = state().gov.concat($("bq-gov").value ? [$("bq-gov").value] : []), sc = $("bq-scope").value, q = $("bq-q").value.trim(), meaning = sc === "meaning";
