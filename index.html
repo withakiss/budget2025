@@ -47,6 +47,7 @@ details { margin-top: 16px; font-size: 13px; color: #333; }
 details summary { cursor: pointer; color: var(--ink); font-weight: 500; }
 details ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
 header, main { max-width: 1640px; }
+#p-form input#p-q { flex: 1 1 320px; min-width: 0; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; }
 .answer { font-size: 17px; font-weight: 500; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 12px 14px; margin: 12px 0 6px; }
 #ho-f label { display: inline-flex; gap: 6px; align-items: center; } #ho-f input { font: inherit; font-size: 15px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
 .barcell { min-width: 160px; } .barcell .bar { display: inline-block; height: 10px; background: var(--blue); border-radius: 2px; margin-right: 6px; vertical-align: middle; max-width: 120px; }
@@ -69,7 +70,7 @@ header .links { margin-left: auto; display: flex; gap: 12px; font-size: 13px; } 
 nav { align-items: center; }
 nav span.off { padding: 10px 14px; font-size: 15px; color: rgba(0,0,0,.3); }
 nav button { margin-left: auto; font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .layout.closed { grid-template-columns: minmax(0, 1fr); } .layout.closed #panel { display: none; }
 #panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; gap: 10px; }
 #panel h2 { margin: 0; }
@@ -171,6 +172,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #a-dbody input[type=search], #a-dbody input[type=number], #a-dbody select { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; }
 @media (max-width: 900px) { .bwrap { grid-template-columns: 1fr; } #b-treebox { position: static; max-height: 50vh; } #b-bar { padding: 8px 16px; } }
 @media print { body * { visibility: hidden; } #b-compare, #b-compare * { visibility: visible; } #b-compare { position: absolute; left: 0; top: 0; width: 100%; margin: 0; border: 0; } #b-compare .noprint { display: none; } }
+#p-list li { position: relative; padding-left: 32px; } #p-list .pick { position: absolute; left: 10px; top: 10px; }
 </style>
 </head>
 <body>
@@ -189,7 +191,6 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <a href="#unit" data-tab="unit">단가 검색</a>
     <a href="#compare" data-tab="compare">비교</a>
     <a href="#terms" data-tab="terms">예산서 용어</a>
-    <button type="button" id="p-toggle" aria-controls="panel" aria-expanded="true" hidden>사례 검색 접기</button>
   </nav>
   <div id="q-note" class="m" hidden></div>
 </header>
@@ -246,6 +247,23 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <p class="m" id="ho-note"></p>
     <div class="hrow"><span class="m" id="ho-head"></span><button type="button" class="chip" id="ho-csv">CSV</button></div>
     <div class="scroll"><table id="ho-table"></table></div>
+  </section>
+  <section data-tab="cases" class="card" hidden>
+    <h2>유사사업 검색</h2>
+    <form id="p-form" class="row" role="search" aria-label="유사사업 검색">
+      <input id="p-q" maxlength="500" placeholder="사업 설명 (예: 청년 월세 지원, 산불 감시 드론)" aria-label="사업 설명">
+      <label>분야 <select id="p-fld" aria-label="분야"><option value="">전체</option></select></label>
+      <button type="submit" class="btn">검색</button>
+    </form>
+    <p class="answer" id="c-ans" role="status"></p>
+    <div id="p-status" hidden></div>
+    <div id="p-examples">
+      <div class="chips" role="tablist" id="p-ex-tabs"></div>
+      <div class="ex" id="p-ex-list"></div>
+    </div>
+    <div class="hrow" id="p-head" hidden><span id="p-total"></span><select id="p-sort" aria-label="정렬"><option value="score">관련도순</option><option value="fin">최종예산순</option></select>
+      <button type="button" class="chip" id="c-cmp">선택 사업 비교</button><span class="m" id="c-msg"></span><button type="button" class="chip" id="p-csv">CSV</button></div>
+    <ol id="p-list"></ol>
   </section>
   <section data-tab="summary" class="card" hidden>
     <h2>자치단체 요약</h2>
@@ -388,13 +406,14 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <div class="scroll"><table id="b-table"></table></div>
   </section>
   <section data-tab="unit" class="card" hidden>
-    <h2>단가 비교</h2>
+    <h2>단가 검색</h2>
     <form class="tools" id="u-form">
       <label>검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;min-width:280px"></label>
       <label>유형<select id="u-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
       <button type="submit" class="btn">찾기</button>
       <button type="button" class="btn csv" id="u-csv">CSV</button>
     </form>
+    <p class="answer" id="u-ans" role="status"></p>
     <div class="note" id="u-msg"></div>
     <div class="scroll"><table id="u-groups"></table></div>
     <div class="scroll" style="margin-top:12px"><table id="u-items"></table></div>
@@ -458,21 +477,6 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     </ul>
   </section>
   </div>
-  <aside id="panel" class="card" aria-label="사례 검색">
-    <h2>사례 검색</h2>
-    <form id="p-form" role="search">
-      <input id="p-q" maxlength="500" placeholder="예: 청년 월세 지원, 산불 감시 드론" aria-label="검색할 사업이나 내용">
-      <button type="submit">검색</button>
-    </form>
-    <div class="p-row">분야 <select id="p-fld" aria-label="분야"><option value="">전체</option></select></div>
-    <div id="p-status" hidden></div>
-    <div id="p-examples">
-      <div class="chips" role="tablist" id="p-ex-tabs"></div>
-      <div class="ex" id="p-ex-list"></div>
-    </div>
-    <div class="p-row" id="p-head" hidden><span id="p-total"></span><select id="p-sort" aria-label="정렬"><option value="score">관련도순</option><option value="fin">최종예산순</option></select><button type="button" class="chip" id="p-csv">CSV</button></div>
-    <ol id="p-list"></ol>
-  </aside>
   </div>
 </main>
 <dialog id="biz-dlg" aria-label="사업 상세"><button type="button" class="btn" id="biz-close" style="float:right">닫기</button><div id="biz-body"></div></dialog>
@@ -482,7 +486,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 <script src="route.js"></script>
 <script src="top.js"></script>
 <script src="howothers.js"></script>
-<script src="panel.js"></script>
+<script src="cases.js"></script>
 <script src="explorer.js"></script>
 <script src="budget.js"></script>
 <script src="analysis.js"></script>

@@ -242,7 +242,6 @@ else (() => {
   async function render() {
     const on = route() === "budget";
     $("layout").classList.toggle("wide", on || route() === "analysis"); // 예산서 분석 탭도 표가 넓다
-    $("p-toggle").hidden = on;
     const fb = document.querySelector(".filters"); // 위쪽 공통 조건을 이 탭에서는 '조건 더 보기' 안으로
     if (on) $("bq-global").append(fb); else if (fb.parentElement.id === "bq-global") $("layout").before(fb);
     if (!on) return;

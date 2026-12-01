@@ -77,7 +77,14 @@ function summarize(D, code, opt = {}) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize };
+// 단가 검색 답 문장: 표시 중인 단위 묶음의 중앙값과 자치단체 수
+function answerUnit(u) {
+  const g = u && (u.groups || []).find((x) => x.units === u.shown_units);
+  if (!g) return "단가 산출식이 없습니다.";
+  return `${(u.words_used || []).join(" ")} ${g.units}당 중앙값 ${Math.round(g.median).toLocaleString("ko-KR")}원(${g.governments}개 자치단체)`;
+}
+
+if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize, answerUnit };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -170,28 +177,38 @@ else (() => {
   let unitLast = null;
   async function runUnit(units) {
     const q = $("u-q").value.trim();
-    if (q.length < 2) { $("u-msg").textContent = "두 글자 이상 써 주세요."; return; }
-    $("u-msg").textContent = "찾는 중…"; $("u-groups").innerHTML = ""; $("u-items").innerHTML = "";
+    if (q.length < 2) { $("u-ans").textContent = "품목을 두 글자 이상 입력해 주세요. 예: 강사료, 위원회 수당, 기념품"; return; }
+    $("u-ans").textContent = "조회 중…"; $("u-msg").textContent = ""; $("u-groups").innerHTML = ""; $("u-items").innerHTML = "";
     const qs = new URLSearchParams({ q, ...(units ? { units } : {}), ...($("u-type").value ? { type: $("u-type").value } : {}) });
     try { unitLast = await api(`/api/unit_costs?${qs}`); }
     catch (e) { $("u-msg").textContent = e.server ? e.message : "단가 서버에 연결하지 못했습니다. 잠시 후 다시 해 주세요."; return; }
     const u = unitLast;
-    if (!u.items?.length) { $("u-msg").textContent = "결과 없음"; return; }
-    $("u-msg").textContent = `${fmt(u.item_count)}건 · 단위 ${u.shown_units}`;
-    $("u-groups").innerHTML = `<tr><th>단위 묶음</th><th>건수</th><th>25%</th><th>중앙값</th><th>75%</th><th>최대</th></tr>` +
-      u.groups.map((g) => `<tr${g.units === u.shown_units ? ' class="base"' : ""}><td><button type="button" class="chip" data-u="${esc(g.units)}">${esc(g.units)}</button></td><td class="num">${fmt(g.n)}</td><td class="num">${fmt(g.q1)}</td><td class="num"><b>${fmt(g.median)}</b></td><td class="num">${fmt(g.q3)}</td><td class="num">${fmt(g.max)}</td></tr>`).join("");
-    $("u-items").innerHTML = `<tr><th>자치단체</th><th>세부사업</th><th>계산식</th><th>단가(원)</th><th>비고</th></tr>` +
+    $("u-ans").textContent = answerUnit(u);
+    if (!u.items?.length) return;
+    $("u-msg").textContent = `산출식 ${fmt(u.item_count)}건, 단위 ${u.shown_units}`;
+    $("u-groups").innerHTML = `<tr><th>단위 묶음</th><th>건수</th><th>자치단체</th><th>25%</th><th>중앙값</th><th>75%</th><th>최대</th></tr>` +
+      u.groups.map((g) => `<tr${g.units === u.shown_units ? ' class="base"' : ""}><td><button type="button" class="chip" data-u="${esc(g.units)}">${esc(g.units)}</button></td><td class="num">${fmt(g.n)}</td><td class="num">${fmt(g.governments)}</td><td class="num">${fmt(g.q1)}</td><td class="num"><b>${fmt(g.median)}</b></td><td class="num">${fmt(g.q3)}</td><td class="num">${fmt(g.max)}</td></tr>`).join("");
+    $("u-items").innerHTML = `<tr><th>자치단체</th><th>세부사업</th><th>산출식</th><th>단가(원)</th><th>비고</th></tr>` +
       u.items.map((i) => `<tr><td>${esc(i.upper)} ${esc(i.government)}</td><td><a href="#" data-b="${N(i.biz_id)}">${esc(i.business)}</a></td><td>${esc(i.detail)}</td><td class="num">${fmt(i.price)}</td><td>${i.above_q3 ? '<span class="w">75% 초과</span>' : "-"}</td></tr>`).join("");
   }
   function initUnit() {
-    $("u-form").onsubmit = (e) => { e.preventDefault(); runUnit(); };
+    $("u-form").onsubmit = (e) => { e.preventDefault(); setParams({ u_q: $("u-q").value.trim() }); };
     $("u-groups").onclick = (e) => e.target.dataset?.u && runUnit(e.target.dataset.u);
     $("u-items").onclick = (e) => { if (e.target.dataset?.b) { e.preventDefault(); openBiz(+e.target.dataset.b); } };
-    $("u-csv").onclick = () => unitLast?.items && downloadCsv("단가비교.csv", [["광역", "자치단체", "세부사업", "산출근거", "계산식", "단가(원)", "단위 묶음", "75% 초과"],
+    $("u-csv").onclick = () => unitLast?.items && downloadCsv("단가검색.csv", [["광역", "자치단체", "세부사업", "산출근거", "산출식", "단가(원)", "단위 묶음", "75% 초과"],
       ...unitLast.items.map((i) => [i.upper, i.government, i.business, i.text, i.detail, i.price, i.units, i.above_q3 ? "예" : ""])]);
   }
 
-  // ── 한눈에 탭 ──
+  let unitKey = "";
+  function renderUnit() {  // 주소의 u_q 로 조회(상단 검색창·홈 예시에서 들어옴)
+    if (route() !== "unit") return;
+    const q = params().get("u_q") || "";
+    if (q === unitKey) return;
+    unitKey = q; $("u-q").value = q;
+    if (q) runUnit(); else $("u-ans").textContent = "품목을 입력하세요. 예: 강사료, 위원회 수당, 기념품";
+  }
+
+  // ── 요약 탭 ──
   let sumLast = null;
   function renderSummary() {
     if (route() !== "summary" || !D) return;
@@ -230,7 +247,7 @@ else (() => {
         ...m.items.map((x) => ["공시항목", x.name, x.val, x.ratio, x.peerRatio, x.pc == null ? "" : Math.round(x.pc), x.peerPc == null ? "" : Math.round(x.peerPc)])]); };
   }
 
-  fetch("data/overview.json").then((r) => r.json()).then((o) => { D = o; initBench(); initUnit(); initSummary(); renderBench(); renderSummary(); });
-  window.addEventListener("hashchange", () => { renderBench(); renderSummary(); });
+  fetch("data/overview.json").then((r) => r.json()).then((o) => { D = o; initBench(); initUnit(); initSummary(); renderBench(); renderSummary(); renderUnit(); });
+  window.addEventListener("hashchange", () => { renderBench(); renderSummary(); renderUnit(); });
   $("biz-close").onclick = () => $("biz-dlg").close();
 })();
