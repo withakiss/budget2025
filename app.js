@@ -98,7 +98,7 @@ function render() {
   const h = aliasHash(location.hash), to = h.slice(1).split("?")[0];
   if (h !== location.hash && document.querySelector(`section[data-tab="${to}"]`)) { location.replace(h); return; }
   const r = route();
-  document.querySelectorAll("header a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r));
+  document.querySelectorAll("header a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r && (!a.dataset.mode || a.dataset.mode.split(",").includes(bkMode()))));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
   document.querySelectorAll("[data-bk]").forEach((el) => (el.hidden = el.dataset.bk !== bkMode()));
   document.querySelectorAll("#bk-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === bkMode()));
@@ -175,7 +175,9 @@ async function main() {
   $("reset").onclick = () => writeState({ upper: "", type: "", acct: "", pop: "" });
   $("home-more").addEventListener("toggle", render);
   document.querySelectorAll("header a[data-tab]").forEach((a) => (a.onclick = (e) => { // 탭을 바꿔도 필터 유지
-    e.preventDefault(); const p = params().toString(); location.hash = "#" + a.dataset.tab + (p ? "?" + p : "");
+    e.preventDefault(); const q = params(), m = a.dataset.mode && a.dataset.mode.split(",");
+    if (m && !m.includes(bkMode())) q.set("bk", m[0]);  // 예산서 조회와 예산서 분석은 같은 화면의 다른 방식
+    const p = q.toString(); location.hash = "#" + a.dataset.tab + (p ? "?" + p : "");
   }));
   $("laf-csv").onclick = () => { const a = aggregate(readState());
     downloadCsv("자치단체별.csv", [["코드", "광역", "자치단체", "유형", "당초(원)", "최종(원)", "증감률", "365 최종(원)", "365 결산(원)", "집행률"],
