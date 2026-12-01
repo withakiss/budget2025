@@ -124,7 +124,7 @@ else (() => {
         <h3>재원</h3>${tbl(["재원", "당초", "최종"], d.by_fund.map((s) => `<tr><td>${esc(s.fund)}</td><td class="num">${short(N(s.original))}</td><td class="num">${short(N(s.final))}</td></tr>`))}
         <h3>산출근거 (본예산)</h3><pre class="calc">${esc(d.calculation_basis_original.join("\n") || "-")}</pre>
         <button type="button" class="chip" id="biz-similar">비슷한 사업 찾기</button>`;
-      $("biz-similar").onclick = () => { dlg.close(); setParams({ q: d.business }); };
+      $("biz-similar").onclick = () => { dlg.close(); location.hash = "#cases?c_q=" + encodeURIComponent(d.business); };
     } catch (e) {
       if (e.server) { box.innerHTML = `<p>${esc(e.message)}</p>`; return; }
       const B = window.BIZ, C = B && B.cols;
@@ -134,6 +134,7 @@ else (() => {
   };
 
   // ── 벤치마킹 탭 ──
+  let benchBase = null;
   function benchState() {
     const p = params();
     return { base: p.get("s_gov") || p.get("base") || "", crit: (p.get("crit") || "type,pop").split(",").filter(Boolean), tol: +(p.get("tol") || 0.3), fld: p.get("bfld") || "" };
@@ -141,6 +142,7 @@ else (() => {
   function renderBench() {
     if (route() !== "compare" || !D) return;
     const s = benchState();
+    if (s.base !== benchBase) { excluded.clear(); added.length = 0; benchBase = s.base; }  // 기준 단체가 바뀌면 빼기, 더하기 조정을 초기화
     if (!s.base) s.base = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     $("b-base").value = s.base; $("b-fld").value = s.fld; $("b-tol").value = String(s.tol);
     document.querySelectorAll("#b-crit input").forEach((c) => (c.checked = s.crit.includes(c.value)));
@@ -233,7 +235,7 @@ else (() => {
   let sumLast = null;
   function renderSummary() {
     if (route() !== "compare" || !D) return;
-    let code = params().get("s_gov");
+    let code = params().get("s_gov") || params().get("base");  // 기존 #bench?base= 주소도 같은 자치단체로
     if (!D.lafs.some((l) => l[0] === code)) code = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     $("s-gov").value = code;
     const m = (sumLast = summarize(D, code)), b = m.base;

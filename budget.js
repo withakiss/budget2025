@@ -6,7 +6,8 @@ const B_EXTRA_KEYS = ["biz_ids", "upper", "government", "type", "pop_band", "acc
 const B_DIMS = [["government", "자치단체"], ["upper", "광역"], ["type", "자치단체 유형"], ["pop_band", "인구 구간"], ["account", "회계"], ["field", "분야"], ["sector", "부문"],
   ["policy_business", "정책사업"], ["unit_business", "단위사업"], ["dept", "부서"], ["stat_item", "통계목"], ["stat_group", "통계목 묶음"], ["fund", "재원"], ["version_kind", "차수 종류"]];
 const B_VALS = [["final", "최종"], ["original", "당초"], ["change", "증감액"], ["change_rate", "증감률"], ["count", "세부사업 수"], ["share", "비중"], ["per_capita", "1인당"], ["budget_ratio", "전체 예산 대비"]];
-const B_LINE_KEYS = ["account", "stat_item", "stat_group", "fund", "version_kind"]; // 줄 단위 조건 → 목록에 '조건 해당액'
+const B_LINE_KEYS = ["account", "stat_item", "stat_group", "fund", "version_kind", "upto_supp"]; // 행 단위 조건 → 목록에 '조건 해당액'
+const hasLineCond = (f) => B_LINE_KEYS.some((k) => k in f && f[k] !== "" && f[k] != null);
 const B_NODE_FILTER = { fld: "field", sect: "sector", gov: "government", upper: "upper", pbiz: "policy_business", ubiz: "unit_business" };
 const B_ADD = ["original", "final", "change"]; // 더해서 만들 수 있는 값('그 밖' 묶음)
 
@@ -147,7 +148,7 @@ function pivotCsv(m, res) {
     ...(m.cols.length ? [["합계", ...m.cols.flatMap((c) => vals.map((v) => cell(m.colTotals[c], v))), ...vals.map((v) => cell(m.total, v))]] : [])];
 }
 
-if (typeof module !== "undefined") module.exports = { treeChildren, sortIds, filtersOf, nodeFilters, drill, dimLabel, pivotMatrix, listCsv, summaryCsv, linesCsv, pivotCsv, inPath, B_PICK };
+if (typeof module !== "undefined") module.exports = { hasLineCond, treeChildren, sortIds, filtersOf, nodeFilters, drill, dimLabel, pivotMatrix, listCsv, summaryCsv, linesCsv, pivotCsv, inPath, B_PICK };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   let B = null, O = null, token = 0, found = { key: "", ids: [] }, sorted = { key: "", ids: [] }, extras = new Map(), piv = { key: "", res: null, err: "" };
@@ -194,7 +195,7 @@ else (() => {
     B.fields.forEach(([c, n]) => $("bq-fld").add(new Option(n, c)));
     $("bq-stats").innerHTML = O.stats.map(([c, n]) => `<option value="${esc(c)}">${esc(c)} ${esc(n)}</option>`).join("");
     $("bp-row").innerHTML = B_DIMS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
-    $("bp-col").innerHTML = '<option value="-">없음(한 줄 표)</option>' + B_DIMS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+    $("bp-col").innerHTML = '<option value="-">없음(목록형 표)</option>' + B_DIMS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
     $("bp-vals").innerHTML = B_VALS.map(([k, t]) => `<label><input type="checkbox" value="${k}">${t}</label>`).join("");
     if (matchMedia("(max-width: 900px)").matches) $("b-treebox").open = false;
   }
@@ -216,7 +217,7 @@ else (() => {
     const shown = (k, v) => k === "biz_ids" ? `${v.split(",").length}건` : k === "field" ? find(B.fields, v)
       : k === "sector" ? find(B.sects, v) : dimLabel(k, k === "government" ? v + " " + (B.lafs.find((l) => l[0] === v) || []).slice(1, 3).join(" ") : v);
     const rest = (k) => { const x = { ...s.extra }; delete x[k]; return { b_x: Object.keys(x).length ? JSON.stringify(x) : "" }; };
-    const AMT = { fin: "최종", bon: "당초", line: "산출근거 한 줄" }, man = (v) => (v ? short(v * 1e4) : "");
+    const AMT = { fin: "최종", bon: "당초", line: "산출근거 1행" }, man = (v) => (v ? short(v * 1e4) : "");
     // 건 조건을 모두 칩으로: 누르면 그 조건만 뺀다
     const chips = [
       ...s.gov.map((c) => { const l = B.lafs.find((x) => x[0] === c); return [l ? `${l[1]} ${l[2]}` : c, { b_gov: s.gov.filter((x) => x !== c).join(",") }]; }),
@@ -294,7 +295,7 @@ else (() => {
   // ── 목록 ──
   function renderList(s, f) {
     const ids = sorted.ids, pages = Math.max(1, Math.ceil(ids.length / B_PAGE)), page = Math.min(s.page, pages - 1);
-    const pg = ids.slice(page * B_PAGE, page * B_PAGE + B_PAGE), C = B.cols, ek = JSON.stringify(f), lineCol = B_LINE_KEYS.some((k) => f[k]);
+    const pg = ids.slice(page * B_PAGE, page * B_PAGE + B_PAGE), C = B.cols, ek = JSON.stringify(f), lineCol = hasLineCond(f);
     const full = s.sel.length >= B_PICK, sel = new Set(s.sel);
     const draw = () => {
       $("bs-table").innerHTML = `<tr><th><input type="checkbox" id="bs-all" ${pg.length && pg.every((i) => sel.has(i)) ? "checked" : ""} title="이 페이지 모두 체크(최대 ${B_PICK}건)" aria-label="이 페이지 모두 체크"></th><th>자치단체</th><th>부서</th><th>세부사업</th><th>정책 › 단위사업</th><th>주요 통계목</th><th>당초</th><th>최종</th>${lineCol ? "<th>조건 해당액</th>" : ""}</tr>` +

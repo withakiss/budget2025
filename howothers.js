@@ -22,15 +22,15 @@ else (() => {
 
   async function init() {
     if (ready) return;
-    const B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());
-    [...new Set(B.lafs.map((l) => l[1]))].forEach((u) => $("ho-up").add(new Option(u, u)));
+    const o = window.OVERVIEW || (window.OVERVIEW = await (await fetch("data/overview.json")).json());  // biz.json(36MB) 대신
+    [...new Set(o.lafs.map((l) => l[1]))].forEach((u) => $("ho-up").add(new Option(u, u)));
     ready = true;
   }
 
   async function render() {
     if (route() !== "howothers") return;
     await init();
-    const s = st(), B = window.BIZ;
+    const s = st(), B = window.OVERVIEW;
     const up = s.up || (s.gov && (B.lafs.find((l) => l[0] === s.gov) || [])[1]) || "";   // 자치단체가 들어오면 그 시도로 본다
     $("ho-q").value = s.q; $("ho-up").value = up;
     if (!s.q) { $("ho-ans").textContent = "경비 키워드를 입력하세요. 예: 행사 보험료, TV 수신료, 학습동아리"; $("ho-table").innerHTML = ""; $("ho-head").textContent = ""; return; }
@@ -42,7 +42,7 @@ else (() => {
         last = await r.json(); if (!r.ok && !last.error) last = { error: "조회하지 못했습니다." };
       } catch (e) { last = { error: "검색 서버에 연결하지 못했습니다." }; }
       if (my !== token) return;
-      key = k;
+      key = last.error ? "" : k;  // 실패는 저장하지 않아 다시 조회하면 재시도
     }
     if (last.error) { $("ho-ans").textContent = last.error; $("ho-table").innerHTML = ""; return; }
     $("ho-ans").textContent = answerHowOthers(last);

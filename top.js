@@ -15,17 +15,22 @@ function taskHash(task, { text = "", gov = [], upto = "" } = {}) {
   return "#" + task + (p.toString() ? "?" + p : "");
 }
 
-if (typeof module !== "undefined") module.exports = { taskHash, TASKS, OUT_OF_SCOPE };
+// 합본 예산서를 받을 자치단체: 지금 조회 방식의 자치단체 조건을 먼저 본다. 분석은 조건이 없으면 서울 본청(기본 화면)
+function bookGov(p, mode) {
+  const first = (k) => (p.get(k) || "").split(",").find((c) => /^\d{7}$/.test(c)) || "";
+  if (mode === "analysis") return p.get("a_gov") === "-" ? "" : first("a_gov") || (p.get("a_upper") || p.get("a_all") ? "" : "1100000");
+  return first(mode === "search" ? "b_gov" : "e_gov");
+}
+
+if (typeof module !== "undefined") module.exports = { taskHash, TASKS, OUT_OF_SCOPE, bookGov };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
-  let govs = null, terms = [];
-  const load = async () => {
-    if (!govs) {
-      const B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());
-      govs = B.lafs.map((l) => [l[0], l[1], l[2]]);
-      fetch(API + "/api/glossary").then((r) => r.json()).then((j) => (terms = (j.items || []).map((t) => String(t).split("\n")[0].replace(/\s*\(.*\)\s*$/, "").trim()))).catch(() => {});
-    }
-  };
+  let govs = null, terms = [], loading = null;
+  const load = () => loading || (loading = (async () => {  // 자치단체 목록은 가벼운 overview.json 에서(biz.json 은 36MB)
+    const o = await (await fetch("data/overview.json")).json();
+    govs = o.lafs.map((l) => [l[0], l[1], l[2]]);
+    fetch(API + "/api/glossary").then((r) => r.json()).then((j) => (terms = (j.items || []).map((t) => String(t).split("\n")[0].replace(/\s*\(.*\)\s*$/, "").trim()))).catch(() => {});
+  })().catch((e) => { loading = null; throw e; }));
   const sug = $("q-sug"), q = $("q");
   const hide = () => (sug.hidden = true);
   const go = (task, opt) => { hide(); location.hash = taskHash(task, opt); };
@@ -93,15 +98,20 @@ else (() => {
   });
 
   // 예산서 조회 상단: 조회 방식, 차수, 합본 예산서 다운로드
-  const bookGov = () => { const p = params(); return ((p.get("a_gov") || p.get("b_gov") || p.get("e_gov") || "").split(",").filter((c) => /^\d{7}$/.test(c)))[0] || ""; };
   $("bk-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setParams({ bk: b.dataset.v }); });
   $("bk-upto").addEventListener("change", () => setParams({ b_upto: $("bk-upto").value }));
-  $("bk-xlsx").addEventListener("click", () => {
-    const code = bookGov();
+  $("bk-xlsx").addEventListener("click", async () => {
+    const code = bookGov(params(), bkMode());
     if (!code) { $("bk-msg").textContent = "자치단체를 1개 선택한 뒤 다운로드하세요."; return; }
     const u = $("bk-upto").value;
     $("bk-msg").textContent = "파일을 만드는 중입니다(10초 내외).";
-    location.href = `${API}/api/book.xlsx?code=${code}${u !== "" ? "&upto=" + u : ""}`;
+    try {  // 오류(사용량 한도 등)는 JSON 이라 화면을 바꾸지 않고 안내로 보여 준다
+      const r = await fetch(`${API}/api/book.xlsx?code=${code}${u !== "" ? "&upto=" + u : ""}`);
+      if (!r.ok) { const j = await r.json().catch(() => ({})); $("bk-msg").textContent = j.error || "다운로드하지 못했습니다."; return; }
+      const name = decodeURIComponent((r.headers.get("Content-Disposition") || "").split("UTF-8''")[1] || "세출예산서.xlsx");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      $("bk-msg").textContent = "";
+    } catch (e) { $("bk-msg").textContent = "검색 서버에 연결하지 못했습니다."; }
   });
   const bookSync = () => {
     if (route() !== "book") return;

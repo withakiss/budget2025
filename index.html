@@ -316,7 +316,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
           <label>분야<select id="bq-fld"><option value="">전체</option></select></label>
           <label>부문<select id="bq-sect"><option value="">전체</option></select></label>
           <label>통계목<input id="bq-stat" list="bq-stats" maxlength="40" placeholder="코드나 이름 (예: 20103)"></label>
-          <label class="amt">금액(만원)<span class="pair"><select id="bq-amt" aria-label="금액 기준"><option value="fin">세부사업 최종</option><option value="bon">세부사업 당초</option><option value="line">산출근거 한 줄</option></select><input id="bq-min" type="number" min="0" step="any" inputmode="numeric" placeholder="이상" aria-label="금액 이상(만원)"><span>~</span><input id="bq-max" type="number" min="0" step="any" inputmode="numeric" placeholder="이하" aria-label="금액 이하(만원)"></span></label>
+          <label class="amt">금액(만원)<span class="pair"><select id="bq-amt" aria-label="금액 기준"><option value="fin">세부사업 최종</option><option value="bon">세부사업 당초</option><option value="line">산출근거 1행</option></select><input id="bq-min" type="number" min="0" step="any" inputmode="numeric" placeholder="이상" aria-label="금액 이상(만원)"><span>~</span><input id="bq-max" type="number" min="0" step="any" inputmode="numeric" placeholder="이하" aria-label="금액 이하(만원)"></span></label>
           <div id="bq-global"></div>
           <div><button type="submit" class="btn">적용</button></div>
         </div>
@@ -478,7 +478,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h2>데이터 안내</h2>
     <h3>출처</h3>
     <ul>
-      <li>자치단체 세출예산서(2025): 243개 자치단체, 산출근거 397만 줄, 세부사업 467,424개. 2026-11-26 받음.</li>
+      <li>자치단체 세출예산서(2025): 243개 자치단체, 산출근거 397만 행, 세부사업 467,424개. 2026-11-26 받음.</li>
       <li>지방재정365(lofin365.go.kr, 행정안전부): 최종예산액, 세출결산, 인구수. 2026-11-27 받음.</li>
     </ul>
     <h3>기준</h3>
