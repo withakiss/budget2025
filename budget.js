@@ -387,7 +387,7 @@ else (() => {
     const p = window._piv; if (!p) return;
     const v0 = p.res.values[0], top = p.m.rows.slice(0, 20);
     $("bp-chartbox").style.height = Math.max(160, top.length * 24 + 40) + "px";
-    bar("bp-chart", { type: "bar", data: { labels: top.map((r) => dimLabel(p.res.row, r.key).slice(0, 24)), datasets: [{ data: top.map((r) => r.total[v0]), backgroundColor: "#3f6fe8" }] },
+    bar("bp-chart", { type: "bar", data: { labels: top.map((r) => dimLabel(p.res.row, r.key).slice(0, 24)), datasets: [{ data: top.map((r) => r.total[v0]), backgroundColor: "#1D5F91" }] },
       options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmtV(v0, c.raw) } } }, scales: { x: { ticks: { callback: (v) => fmtV(v0, v) } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } } } });
   }
 

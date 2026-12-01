@@ -66,7 +66,7 @@ else (() => {
     box.style.display = top.length > 1 ? "" : "none"; // 막대 하나는 표와 같은 말
     if (top.length > 1 && typeof Chart !== "undefined") {
       box.style.height = Math.max(160, top.length * 26 + 40) + "px";
-      bar("e-chart", { type: "bar", data: { labels: top.map((x) => x.label.length > 24 ? x.label.slice(0, 23) + "…" : x.label), datasets: [{ data: top.map((x) => x.fin), backgroundColor: "#3f6fe8" }] },
+      bar("e-chart", { type: "bar", data: { labels: top.map((x) => x.label.length > 24 ? x.label.slice(0, 23) + "…" : x.label), datasets: [{ data: top.map((x) => x.fin), backgroundColor: "#1D5F91" }] },
         options: { indexAxis: "y", maintainAspectRatio: false, onClick: (_, el) => el[0] && go(top[el[0].index]), scales: { x: { ticks: { callback: short } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => won(c.raw) } } } } });
     }

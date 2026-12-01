@@ -246,7 +246,7 @@ else (() => {
     const pair = (id, rows, label) => {
       const top = rows.filter((r) => r.share > 0 || r.peerShare > 0).sort((x, y) => y.share - x.share).slice(0, 10);
       bar(id, { type: "bar", data: { labels: top.map((r) => r[label]), datasets: [
-        { label: "우리", data: top.map((r) => +(r.share * 100).toFixed(1)), backgroundColor: "#2f5bd6" },
+        { label: "우리", data: top.map((r) => +(r.share * 100).toFixed(1)), backgroundColor: "#003078" },
         { label: "유형평균", data: top.map((r) => r.peerShare == null ? null : +(r.peerShare * 100).toFixed(1)), backgroundColor: "#a9b4c8" }] },
         options: { indexAxis: "y", maintainAspectRatio: false, scales: { x: { ticks: { callback: (v) => v + "%" } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } },
           plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${c.raw}%` } }, legend: { labels: { font: { size: 12 } } } } } });

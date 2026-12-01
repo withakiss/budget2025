@@ -1,7 +1,7 @@
 // 개요 화면: data/overview.json 을 받아 필터(주소 #overview?upper=&type=&acct=)에 따라 다시 집계한다.
 const $ = (id) => document.getElementById(id);
 const TYPES = ["광역", "시", "군", "구"];
-const TYPE_COLOR = { 광역: "#2f5bd6", 시: "#6f93f0", 군: "#bdbbff", 구: "#a9b4c8" };
+const TYPE_COLOR = { 광역: "#003078", 시: "#6A9BC3", 군: "#B1B4B6", 구: "#a9b4c8" };
 let D, charts = {}, sortKey = "fin", sortDir = 1; // sortDir 1 = 큰 순, -1 = 작은 순
 
 const won = (v) => (v == null ? "-" : v.toLocaleString("ko-KR") + "원");
@@ -137,7 +137,7 @@ function render() {
   setEmpty("c-field", !a.n);
   if (a.n) bar("c-field", {
     type: "bar",
-    data: { labels: fo.map((x) => `${x[0]} ${pct(ratio(x[1], tot))}`), datasets: [{ data: fo.map((x) => x[1]), backgroundColor: "#3f6fe8" }] },
+    data: { labels: fo.map((x) => `${x[0]} ${pct(ratio(x[1], tot))}`), datasets: [{ data: fo.map((x) => x[1]), backgroundColor: "#1D5F91" }] },
     options: { indexAxis: "y", maintainAspectRatio: false, scales: { x: { ticks: { callback: short } }, y: { ticks: { autoSkip: false, font: { size: 12 } } } }, plugins: { legend: { display: false }, tooltip: tip } },
   });
 
@@ -147,7 +147,7 @@ function render() {
     `<tr><th>시도</th>${D.fields.map((f) => `<th>${esc(f[1])}</th>`).join("")}</tr>` +
     hr.map(([u, v]) => {
       const t = sum(v);
-      return `<tr><td style="white-space:nowrap">${esc(u)}</td>${v.map((x) => { const r = ratio(x, t); return `<td class="num" title="${won(x)}" style="background:rgba(63,111,232,${r ? Math.min(r * 2.5, 0.85).toFixed(2) : 0});color:${r > 0.25 ? "#fff" : "#000"}">${r ? (r * 100).toFixed(1) : "-"}</td>`; }).join("")}</tr>`;
+      return `<tr><td style="white-space:nowrap">${esc(u)}</td>${v.map((x) => { const r = ratio(x, t); return `<td class="num" title="${won(x)}" style="background:rgba(29,95,145,${r ? Math.min(r * 2.5, 0.85).toFixed(2) : 0});color:${r > 0.25 ? "#fff" : "#0B0C0C"}">${r ? (r * 100).toFixed(1) : "-"}</td>`; }).join("")}</tr>`;
     }).join("");
 
   // 자치단체 표
@@ -185,7 +185,7 @@ async function main() {
     downloadCsv("자치단체별.csv", [["코드", "광역", "자치단체", "유형", "당초(원)", "최종(원)", "증감률", "365 최종(원)", "365 결산(원)", "집행률"],
       ...a.rows.sort((x, y) => y.fin - x.fin).map((r) => [r.code, r.upper, r.name, r.type, r.bon, r.fin, r.chg == null ? "" : r.chg.toFixed(4), r.f365, r.s365, r.exe == null ? "" : r.exe.toFixed(4)])]); };
   $("laf").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (k) { sortDir = k === sortKey ? -sortDir : 1; sortKey = k; render(); } });
-  if (typeof Chart !== "undefined") { Chart.defaults.font.family = "Pretendard, Arial, sans-serif"; Chart.defaults.color = "#333"; }
+  if (typeof Chart !== "undefined") { Chart.defaults.font.family = "Pretendard, Arial, sans-serif"; Chart.defaults.color = "#4C6272"; }
   window.addEventListener("hashchange", render);
   render();
 }
