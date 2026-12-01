@@ -219,13 +219,13 @@ else (() => {
       if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`; return; }
       const r = x.row, same = (k) => !isList() && prev && s.dims.slice(0, k + 1).every((d) => (d === "biz" ? prev.biz === r.biz && prev.v.biz === r.v.biz : prev.v[d] === r.v[d]));
       if (x.t === "sub") {
-        h += `<tr class="sub">${s.dims.slice(0, sk).map((d, k) => `<td class="${same(k) ? "e" : ""}">${same(k) ? "" : esc(r.v[d])}</td>`).join("")}` +
-          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n sum${sub(r) ? " go" : ""}" data-b="${sub(r) ? r.biz : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+        h += `<tr class="sub${sub(r) ? " go" : ""}" data-b="${sub(r) ? r.biz : ""}">${s.dims.slice(0, sk).map((d, k) => `<td class="${same(k) ? "e" : ""}">${same(k) ? "" : esc(r.v[d])}</td>`).join("")}` +
+          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
         prev = { v: Object.fromEntries(s.dims.slice(0, sk + 1).map((d) => [d, r.v[d]])), biz: r.biz };
         return;
       }
-      h += `<tr>${s.dims.map((d, k) => { const e = same(k); return `<td class="${WRAP[d] || ""}${e ? " e" : ""}">${e ? "" : esc(r.v[d])}</td>`; }).join("")}` +
-        `<td class="n sum${r.biz != null ? " go" : ""}" data-b="${r.biz != null ? r.biz : ""}" title="${r.biz != null ? "두 번 누르면 상세" : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+      h += `<tr${r.biz != null ? ` class="go" data-b="${r.biz}"` : ""}>${s.dims.map((d, k) => { const e = same(k); return `<td class="${WRAP[d] || ""}${e ? " e" : ""}">${e ? "" : esc(r.v[d])}</td>`; }).join("")}` +
+        `<td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
       prev = r;
     });
     $("a-table").innerHTML = h + "</tbody>";
@@ -379,11 +379,15 @@ else (() => {
   $("a-csv").onclick = () => { const a = window._ana; if (a) downloadCsv(isList() ? "예산서조회.csv" : "예산서분석.csv", analysisCsv(a.rows, a.dims, a.cols)); };
   $("a-pager").onclick = (e) => { const p = e.target.dataset.p; if (p) { setParams({ a_page: p === "1" ? "" : p }); $("a-wrap").scrollTop = 0; } };
   $("a-table").onclick = (e) => {
-    const b = e.target.closest("button"); if (!b) return;
+    const b = e.target.closest("button");
+    if (!b) {  // 행을 한 번 누르면 세부사업 상세(글자를 끌어 고르는 중이면 열지 않음)
+      const tr = e.target.closest("tr[data-b]");
+      if (tr && tr.dataset.b !== "" && !String(window.getSelection())) openBiz(+tr.dataset.b);
+      return;
+    }
     if (b.dataset.f) openFilter(b.dataset.f);
     if (b.dataset.s) { const s = state(), k = b.dataset.s, dir = s.sort && s.sort.key === k ? -s.sort.dir : k === "amt" ? -1 : 1; setParams({ a_sort: `${k}:${dir}`, a_page: "" }); }
   };
-  $("a-table").ondblclick = (e) => { const td = e.target.closest("td[data-b]"); if (td && td.dataset.b !== "") openBiz(+td.dataset.b); };
   $("a-dlg").addEventListener("close", () => { if ($("a-dlg").returnValue === "ok") applyFilter(false); $("a-dlg").returnValue = ""; });
   $("a-dclear").onclick = () => { applyFilter(true); $("a-dlg").close(); };
   window.addEventListener("hashchange", render);
