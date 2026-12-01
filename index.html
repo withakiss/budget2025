@@ -233,7 +233,7 @@ tr.base td, .sizes .box.total { background: var(--soft); }
   </form>
   <nav>
     <a href="#howothers" data-tab="howothers">통계목 검색</a>
-    <a href="#book" data-tab="book" data-mode="list,search">예산서 조회</a>
+    <a href="#book?bk=list" data-tab="book" data-mode="list,search">예산서 조회</a>
     <a href="#book?bk=analysis" data-tab="book" data-mode="analysis">예산서 분석</a>
     <a href="#cases" data-tab="cases">유사사업 검색</a>
     <a href="#unit" data-tab="unit">단가 검색</a>
@@ -258,7 +258,7 @@ tr.base td, .sizes .box.total { background: var(--soft); }
     <h2>예산서에서 무엇을 찾으세요?</h2>
     <div class="cards" id="home-cards">
       <div class="card task"><a href="#howothers" class="t">통계목 검색</a><div class="ex"><button type="button" data-task="howothers" data-q="행사 보험료">행사 보험료</button><button type="button" data-task="howothers" data-q="TV 수신료">TV 수신료</button><button type="button" data-task="howothers" data-q="학습동아리">학습동아리</button></div></div>
-      <div class="card task"><a href="#book" class="t">예산서 조회</a><div class="ex"><button type="button" data-task="book" data-q="">다른 시군 예산서</button><button type="button" data-task="book" data-q="" data-upto="2">2차 추경까지</button><button type="button" data-task="book" data-q="">엑셀 다운로드</button></div></div>
+      <div class="card task"><a href="#book" class="t">예산서 조회</a><div class="ex"><button type="button" data-task="book" data-q="">다른 시군 예산서</button><button type="button" data-task="book" data-q="경로당">세부사업명 경로당</button><button type="button" data-task="book" data-q="">합본 예산서 xlsx</button></div></div>
       <div class="card task"><a href="#cases" class="t">유사사업 검색</a><div class="ex"><button type="button" data-task="cases" data-q="청년 월세 지원">청년 월세 지원</button><button type="button" data-task="cases" data-q="산불 감시 드론">산불 감시 드론</button></div></div>
       <div class="card task"><a href="#unit" class="t">단가 검색</a><div class="ex"><button type="button" data-task="unit" data-q="강사료">강사료</button><button type="button" data-task="unit" data-q="위원회 수당">위원회 수당</button><button type="button" data-task="unit" data-q="기념품">기념품</button></div></div>
       <div class="card task"><a href="#compare" class="t">비교</a><div class="ex"><button type="button" data-task="compare" data-q="">유사단체 1인당</button><button type="button" data-task="compare" data-q="">차수별 변화</button></div></div>
@@ -356,23 +356,6 @@ tr.base td, .sizes .box.total { background: var(--soft); }
   </section>
   </section>
   <section data-tab="book" hidden>
-  <div class="card booktop">
-    <h2>예산서 조회</h2>
-    <div class="row"><span class="chips" id="bk-tabs" role="tablist"><button type="button" class="chip" data-v="list">예산서</button><button type="button" class="chip" data-v="search">검색</button><button type="button" class="chip" data-v="analysis">분석</button></span>
-      <label data-term="추경">차수 <select id="bk-upto" aria-label="차수"><option value="">최종</option><option value="0">본예산</option><option value="1">1차 추경까지</option><option value="2">2차 추경까지</option><option value="3">3차 추경까지</option><option value="4">4차 추경까지</option><option value="5">5차 추경까지</option><option value="6">6차 추경까지</option></select></label>
-      <button type="button" class="btn" id="bk-xlsx">합본 예산서 다운로드(xlsx)</button><span class="m" id="bk-msg" role="status"></span></div>
-  </div>
-  <section data-bk="list" class="card">
-    <h2>탐색기</h2>
-    <div class="tools">
-      <label>자치단체<select id="e-gov"><option value="">전체</option></select></label>
-      <button type="button" class="btn csv" id="e-csv">CSV</button>
-    </div>
-    <div id="e-crumbs" role="navigation" aria-label="현재 위치"></div>
-    <div class="note" id="e-total"></div>
-    <div class="chartbox" style="height:200px"><canvas id="e-chart" role="img" aria-label="현재 단계 하위 항목 최종예산 상위 20 막대그래프. 정확한 값은 아래 표에 있습니다."></canvas></div>
-    <div class="scroll"><table id="e-table"></table></div>
-  </section>
   <section data-bk="search" class="card bsec">
     <h2>예산서 검색</h2>
     <form id="bq" role="search" aria-label="예산서 검색 조건">
@@ -428,11 +411,12 @@ tr.base td, .sizes .box.total { background: var(--soft); }
     <div id="b-bar" hidden><span id="b-count"></span><button type="button" class="btn go" id="b-cmp-open">비교</button>
       <button type="button" class="btn" id="b-csv-sum">요약 CSV</button><button type="button" class="btn" id="b-csv-lines">산출근거 CSV</button><button type="button" class="btn" id="b-clear">선택 해제</button></div>
   </section>
-  <section data-bk="analysis" class="card asec">
-    <h2>예산서 분석</h2>
+  <section data-bk="list analysis" class="card asec">
+    <h2 id="a-title">예산서 분석</h2>
     <form id="aq" role="search" aria-label="예산서 분석 조건">
       <div class="qgrid" id="aq-grid"></div>
-      <div class="qbtn"><button type="button" class="btn" id="aq-reset">초기화</button><button type="submit" class="btn go">조회</button><button type="button" class="btn" id="a-csv">CSV</button></div>
+      <div class="qbtn"><button type="button" class="btn" id="aq-reset">초기화</button><button type="submit" class="btn go">조회</button><button type="button" class="btn" id="a-csv">CSV</button><button type="button" class="btn" id="bk-xlsx">합본 예산서(xlsx)</button></div>
+      <div class="m" id="bk-msg" role="status"></div>
     </form>
     <div class="row arow"><span class="m" id="a-head" role="status"></span><span id="a-pager"></span>
       <button type="button" class="btn" id="a-setbtn" aria-expanded="false">항목 설정</button></div>
@@ -589,7 +573,6 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 <script src="howothers.js"></script>
 <script src="terms.js"></script>
 <script src="cases.js"></script>
-<script src="explorer.js"></script>
 <script src="budget.js"></script>
 <script src="analysis.js"></script>
 </body>

@@ -53,7 +53,7 @@ else (() => {
       (last.items || []).map((x, i) => `<tr><td><b>${esc(x.stat_item)}</b> <span class="m">${esc(x.stat_item_code)}</span></td><td>${esc(x.budget_group_name || "")}</td>
         <td class="barcell">${bar(x)}<span>${x.governments.toLocaleString("ko-KR")}개</span></td><td class="num">${pct1(x.share)}</td><td class="num">${short(x.amount)}</td>
         <td><details><summary>${(x.examples || []).length}건</summary><ul>${(x.examples || []).map((e) => `<li>${e.business_id != null ? `<a href="#" data-b="${e.business_id}">` : ""}${esc(e.government)} ${esc(e.business)}${e.business_id != null ? "</a>" : ""}: ${esc(e.text)} (${short(e.amount)})</li>`).join("")}</ul>
-        <a href="#book?bk=search&b_text=${encodeURIComponent(s.q)}&b_stat=${encodeURIComponent(x.stat_item_code)}">이 통계목 편성 사업 조회</a></details></td></tr>`).join("");
+        <a href="#book?bk=analysis&${up ? "a_upper=" + encodeURIComponent(up) : "a_all=1"}&a_l=${encodeURIComponent(JSON.stringify({ text: s.q }))}&a_p=${encodeURIComponent(JSON.stringify({ stmk: [x.stat_item] }))}">이 통계목 편성 사업 조회</a></details></td></tr>`).join("");
   }
 
   $("ho-f").addEventListener("submit", (e) => { e.preventDefault(); setParams({ h_q: $("ho-q").value.trim(), h_up: $("ho-up").value, h_gov: "" }); });

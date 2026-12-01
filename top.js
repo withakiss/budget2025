@@ -3,11 +3,11 @@ const TASKS = { howothers: "통계목 검색", book: "예산서 조회", cases: 
 const OUT_OF_SCOPE = /(^|\s)(전용|이용|이월|결산)(\s|$)|집행\s?가능/;
 
 // 업무 화면 주소. gov 는 자치단체 코드 목록
-function taskHash(task, { text = "", gov = [], upto = "" } = {}) {
+function taskHash(task, { text = "", gov = [] } = {}) {
   const g = gov.join(","), p = new URLSearchParams();
   const set = (k, v) => v && p.set(k, v);
   if (task === "howothers") { set("h_q", text); set("h_gov", g); }
-  else if (task === "book") { p.set("bk", text ? "search" : "list"); set("b_text", text); set("e_gov", g); set("a_gov", g); set("b_gov", g); set("b_upto", upto); }
+  else if (task === "book") { p.set("bk", "list"); set("a_gov", g); if (text) { if (!g) p.set("a_all", "1"); p.set("a_l", JSON.stringify({ biz: text })); } }
   else if (task === "cases") set("c_q", text);
   else if (task === "unit") set("u_q", text);
   else if (task === "compare") set("s_gov", g);
@@ -15,11 +15,10 @@ function taskHash(task, { text = "", gov = [], upto = "" } = {}) {
   return "#" + task + (p.toString() ? "?" + p : "");
 }
 
-// 합본 예산서를 받을 자치단체: 지금 조회 방식의 자치단체 조건을 먼저 본다. 분석은 조건이 없으면 서울 본청(기본 화면)
-function bookGov(p, mode) {
-  const first = (k) => (p.get(k) || "").split(",").find((c) => /^\d{7}$/.test(c)) || "";
-  if (mode === "analysis") return p.get("a_gov") === "-" ? "" : first("a_gov") || (p.get("a_upper") || p.get("a_all") ? "" : "1100000");
-  return first(mode === "search" ? "b_gov" : "e_gov");
+// 합본 예산서를 받을 자치단체: 지역명 칸(a_gov)의 첫 자치단체. 조건이 없으면 서울 본청(기본 화면)
+function bookGov(p) {
+  const g = (p.get("a_gov") || "").split(",").find((c) => /^\d{7}$/.test(c));
+  return p.get("a_gov") === "-" ? "" : g || (p.get("a_upper") || p.get("a_all") ? "" : "1100000");
 }
 
 if (typeof module !== "undefined") module.exports = { taskHash, TASKS, OUT_OF_SCOPE, bookGov };
@@ -82,36 +81,25 @@ else (() => {
     const b = e.target.closest("button[data-task]"); if (!b) return;
     q.value = b.dataset.q || "";
     note("");
-    go(b.dataset.task, { text: b.dataset.q || "", upto: b.dataset.upto || "" });
+    go(b.dataset.task, { text: b.dataset.q || "" });
   });
 
-  // 예산서 조회 상단: 조회 방식, 차수, 합본 예산서 다운로드
-  $("bk-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setParams({ bk: b.dataset.v }); });
-  $("bk-upto").addEventListener("change", () => setParams({ b_upto: $("bk-upto").value }));
+  // 합본 예산서 다운로드: 지역명 칸에 자치단체가 1곳일 때
   $("bk-xlsx").addEventListener("click", async () => {
-    const code = bookGov(params(), bkMode());
-    if (!code) { $("bk-msg").textContent = "자치단체를 1개 선택한 뒤 다운로드하세요."; return; }
-    const u = $("bk-upto").value;
+    const code = bookGov(params());
+    if (!code) { $("bk-msg").textContent = "지역명에서 자치단체를 1개 고르고 조회한 뒤 다운로드하세요."; return; }
     $("bk-msg").textContent = "파일을 만드는 중입니다(10초 내외).";
     try {  // 오류(사용량 한도 등)는 JSON 이라 화면을 바꾸지 않고 안내로 보여 준다
-      const r = await fetch(`${API}/api/book.xlsx?code=${code}${u !== "" ? "&upto=" + u : ""}`);
+      const r = await fetch(`${API}/api/book.xlsx?code=${code}`);
       if (!r.ok) { const j = await r.json().catch(() => ({})); $("bk-msg").textContent = j.error || "다운로드하지 못했습니다."; return; }
       const name = decodeURIComponent((r.headers.get("Content-Disposition") || "").split("UTF-8''")[1] || "세출예산서.xlsx");
       const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click(); URL.revokeObjectURL(a.href);
       $("bk-msg").textContent = "";
     } catch (e) { $("bk-msg").textContent = "검색 서버에 연결하지 못했습니다."; }
   });
-  const bookSync = () => {
-    if (route() !== "book") return;
-    const u = params().get("b_upto") || "";
-    $("bk-upto").value = u;
-    $("bk-msg").textContent = u !== "" && bkMode() === "list" ? "예산서 목록은 최종 기준입니다. 차수는 검색, 분석, 다운로드에 적용됩니다." : "";
-  };
-  window.addEventListener("hashchange", bookSync); bookSync();
-
   $("ai-copy").addEventListener("click", () => navigator.clipboard.writeText($("ai-url").textContent).then(() => ($("ai-copy").textContent = "복사됨")));
 
   // 화면에서 쓴 검색어를 상단 검색창에 유지
-  const sync = () => { const p = params(); const v = p.get("h_q") || p.get("c_q") || p.get("u_q") || p.get("t_q") || p.get("b_text"); if (v && document.activeElement !== q) q.value = v; };
+  const sync = () => { const p = params(); const v = p.get("h_q") || p.get("c_q") || p.get("u_q") || p.get("t_q"); if (v && document.activeElement !== q) q.value = v; };
   window.addEventListener("hashchange", sync); sync();
 })();

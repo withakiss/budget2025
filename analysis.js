@@ -10,7 +10,8 @@ const PYEON = { 101: "인건비", 201: "일반운영비", 202: "여비", 203: "�
   405: "자산취득비", 406: "기타자본이전", 407: "국외자본이전", 501: "융자금", 502: "출자금", 601: "차입금원금상환", 602: "예치금", 701: "기타회계등전출금",
   702: "기금전출금", 703: "교육비특별회계전출금", 704: "예탁금", 705: "예수금원리금상환", 706: "기타내부거래", 801: "예비비", 802: "반환금기타" };
 // res.biz: [번호, 광역, 자치단체, 코드, 부서, 정책사업, 단위사업, 세부사업, 분야, 부문] / res.lines: [biz 위치, 차수, 자체·보조, 통계목코드, 통계목, 재원, 회계, 산출근거, 금액]
-const A_GET = { upper: (b) => b[1], gov: (b) => `${b[1]} ${b[2]}`, // 본청·중구처럼 이름이 같은 곳이 많아 광역을 붙인다 dept: (b) => b[4] || "", acct: (b, l) => l[6], fld: (b) => b[8] || "", sect: (b) => b[9] || "",
+// gov: 본청·중구처럼 이름이 같은 곳이 많아 광역을 붙인다
+const A_GET = { upper: (b) => b[1], gov: (b) => `${b[1]} ${b[2]}`, dept: (b) => b[4] || "", acct: (b, l) => l[6], fld: (b) => b[8] || "", sect: (b) => b[9] || "",
   pbiz: (b) => b[5] || "", ubiz: (b) => b[6] || "", biz: (b) => b[7], dgr: (b, l) => l[1], aid: (b, l) => l[2] || "",
   pyeon: (b, l) => PYEON[l[3].slice(0, 3)] || l[3].slice(0, 3), stmk: (b, l) => l[4], text: (b, l) => l[7] || "" };
 const A_COL_GET = { fund: (l) => l[5], acct: (l) => l[6], aid: (l) => l[2] || "" };
@@ -117,6 +118,11 @@ else (() => {
   // 팝업 목록은 지역, 자체·보조, 그리고 같은 계열의 위 단계 조건만 반영한다. 아래 단계 조건에 묶이면 위 조건을 바꿀 수 없다.
   const UP = { pbiz: ["dept", "fld", "sect"], ubiz: ["dept", "fld", "sect", "pbiz"], biz: ["dept", "fld", "sect", "pbiz", "ubiz"], sect: ["fld"], stmk: ["pyeon"],
     text: ["dept", "acct", "fld", "sect", "pbiz", "ubiz", "biz", "dgr", "pyeon", "stmk"] };
+  // 예산서 조회(bk=list)는 같은 조건 칸으로 세부사업 목록을 보여 준다(정책도움e '전국자치단체예산서'). 산출근거 단계 조건은 두지 않는다.
+  const LIST_HIDE = ["pyeon", "stmk", "text"], LIST_DIMS = ["gov", "dept", "acct", "pbiz", "ubiz", "biz"];
+  // 팝업 찾기 글자를 '포함' 조건으로 쓸 수 있는 칸(서버 where() 의 부분 일치 조건)
+  const LIKE = { dept: "dept_contains", pbiz: "pbiz_contains", ubiz: "ubiz_contains", biz: "biz_contains", stmk: "stat_name_contains", text: "line_text" };
+  const isList = () => bkMode() === "list";
   let draft = null, draftKey = "";
   const PICK_MAX = 100, CTITLE = Object.fromEntries(CONDS), pname = (d, v) => (d === "pyeon" ? `${v} ${PYEON[v] || ""}`.trim() : v || "(없음)");
   const govName = (c) => { const l = B && B.lafs.find((x) => x[0] === c); return l ? `${l[1]} ${l[2]}` : c; };
@@ -128,16 +134,19 @@ else (() => {
     if (!gov.length && !uppers.length && !all && p.get("a_gov") !== "-") gov = [DEF_GOV];
     const raw = jsn(p.get("a_p"), {}), pick = {};
     for (const [d] of CONDS) if (d !== "region" && Array.isArray(raw[d])) { const v = raw[d].map(String).slice(0, PICK_MAX); if (v.length) pick[d] = v; }
-    const on = new Set((p.get("a_dims") || A_DEFAULT.join(",")).split(","));
+    const rawL = jsn(p.get("a_l"), {}), like = {};
+    for (const k in LIKE) if (typeof rawL[k] === "string" && rawL[k].trim()) like[k] = rawL[k].trim().slice(0, 50);
+    if (isList()) LIST_HIDE.forEach((k) => { delete pick[k]; delete like[k]; });
+    const on = new Set((isList() ? LIST_DIMS : (p.get("a_dims") || A_DEFAULT.join(",")).split(",")));
     const dims = A_DIMS.map((d) => d[0]).filter((d) => on.has(d));
     const sp = (p.get("a_sort") || "").split(":");
-    return { gov: all ? [] : gov, uppers: all ? [] : uppers, all, pick, aid: ["자체", "보조"].includes(p.get("a_aid")) ? p.get("a_aid") : "",
+    return { gov: all ? [] : gov, uppers: all ? [] : uppers, all, pick, like, aid: ["자체", "보조"].includes(p.get("a_aid")) ? p.get("a_aid") : "",
       unit: [1000, 1000000].includes(+p.get("a_unit")) ? +p.get("a_unit") : 1, dims: dims.length ? dims : ["gov"],
-      col: p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
+      col: isList() || p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
       f: jsn(p.get("a_f"), { dims: {}, amt: { conds: [], join: "and" } }), sort: TITLE[sp[0]] || sp[0] === "amt" ? { key: sp[0], dir: sp[1] === "-1" ? -1 : 1 } : null,
       page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: null };
   }
-  const filtersOf = (s) => ({ ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
+  const filtersOf = (s) => ({ ...Object.fromEntries(Object.entries(s.like || {}).map(([k, v]) => [LIKE[k], v])), ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
     ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}), ...(s.upto != null ? { upto_supp: s.upto } : {}) });
   const fmt = (v, s) => (v ? Math.round(v / s.unit).toLocaleString("ko-KR") : v === 0 ? "0" : "");
 
@@ -151,15 +160,15 @@ else (() => {
   let initP = null;
   const init = () => initP || (initP = load().catch((e) => { initP = null; throw e; }));
 
-  const draftOf = (s) => ({ gov: [...s.gov], uppers: [...s.uppers], all: s.all, pick: JSON.parse(JSON.stringify(s.pick)), aid: s.aid });
+  const draftOf = (s) => ({ gov: [...s.gov], uppers: [...s.uppers], all: s.all, pick: JSON.parse(JSON.stringify(s.pick)), like: { ...s.like }, aid: s.aid });
   const more = (t, n) => (n > 1 ? `${t} 외 ${n - 1}` : t);
   function fieldText(d, k) {
     if (k === "region") return d.all ? "전국" : more(d.uppers.length ? `${d.uppers[0]} 전체` : d.gov.length ? govName(d.gov[0]) : "선택", d.uppers.length + d.gov.length);
-    const v = d.pick[k] || [];
-    return v.length ? more(pname(k, v[0]), v.length) : "전체";
+    const v = d.pick[k] || [], l = d.like[k] ? `'${d.like[k]}' 포함` : "";
+    return v.length ? more(pname(k, v[0]), v.length + !!l) : l || "전체";
   }
   function drawFields() {
-    $("aq-grid").querySelectorAll(".fsel").forEach((b) => { const k = b.dataset.c, t = fieldText(draft, k); b.textContent = t; b.title = t; b.classList.toggle("on", k === "region" || !!(draft.pick[k] || []).length); });
+    $("aq-grid").querySelectorAll(".fsel").forEach((b) => { const k = b.dataset.c, t = fieldText(draft, k); b.textContent = t; b.title = t; b.classList.toggle("on", k === "region" || !!(draft.pick[k] || []).length || !!draft.like[k]); });
     $("aq-aid").value = draft.aid;
   }
   function fillForm(s) {
@@ -171,9 +180,12 @@ else (() => {
   }
 
   async function render() {
-    if (route() !== "book" || bkMode() !== "analysis") return;
+    if (route() !== "book" || !["list", "analysis"].includes(bkMode())) return;
+    $("a-title").textContent = isList() ? "예산서 조회" : "예산서 분석";
     $("layout").classList.add("wide"); // 표가 넓어 사례 검색 칸은 접는다(예산서 검색과 같음)
     try { await init(); } catch (e) { $("a-head").textContent = "자료를 불러오지 못했습니다."; return; }
+    $("aq-grid").querySelectorAll("label").forEach((l) => { const c = l.querySelector("[data-c]"); l.hidden = isList() && !!c && LIST_HIDE.includes(c.dataset.c); });
+    $("a-setbtn").hidden = isList(); if (isList()) $("a-set").hidden = true;
     const s = state(), f = filtersOf(s), key = JSON.stringify(f), my = ++token;
     fillForm(s);
     if (got.key !== key) {
@@ -185,7 +197,7 @@ else (() => {
     if (got.err) { window._ana = null; $("a-head").textContent = got.err; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; return; }
     const bk = key + "|" + s.dims + "|" + s.col;
     if (built.key !== bk) built = { key: bk, rows: buildRows(got.res, s.dims, s.col) };
-    const rows = sortRows(filterRows(built.rows, s.f), s.dims, s.sort), cols = colValues(rows), disp = withSubtotals(rows, s.dims);
+    const rows = sortRows(filterRows(built.rows, s.f), s.dims, s.sort), cols = colValues(rows), disp = withSubtotals(rows, isList() ? [] : s.dims); // 목록은 소계 없이
     window._ana = { rows, cols, dims: s.dims };
     const pages = Math.max(1, Math.ceil((disp.length - 1) / PAGE)), page = Math.min(s.page, pages - 1);
     $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}행, 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? `, 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
@@ -205,7 +217,7 @@ else (() => {
     let prev = null;
     disp.forEach((x, i) => {
       if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`; return; }
-      const r = x.row, same = (k) => prev && s.dims.slice(0, k + 1).every((d) => (d === "biz" ? prev.biz === r.biz && prev.v.biz === r.v.biz : prev.v[d] === r.v[d]));
+      const r = x.row, same = (k) => !isList() && prev && s.dims.slice(0, k + 1).every((d) => (d === "biz" ? prev.biz === r.biz && prev.v.biz === r.v.biz : prev.v[d] === r.v[d]));
       if (x.t === "sub") {
         h += `<tr class="sub">${s.dims.slice(0, sk).map((d, k) => `<td class="${same(k) ? "e" : ""}">${same(k) ? "" : esc(r.v[d])}</td>`).join("")}` +
           `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n sum${sub(r) ? " go" : ""}" data-b="${sub(r) ? r.biz : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
@@ -264,6 +276,7 @@ else (() => {
     const s = draft, sel = new Map();
     if (dim === "region") { if (s.all) sel.set("all", "전국"); s.uppers.forEach((u) => sel.set("u:" + u, `${u} 전체`)); s.gov.forEach((c) => sel.set(c, govName(c))); }
     else (s.pick[dim] || []).forEach((v) => sel.set(v, pname(dim, v)));
+    if (s.like && s.like[dim]) sel.set("~like:" + s.like[dim], `'${s.like[dim]}' 포함 전체`);
     pk = { dim, sel, items: [], more: false, tok: 0 };
     $("a-pick-t").textContent = `${CTITLE[dim]} 고르기`; $("a-pq").value = "";
     drawSel(); $("a-pick").showModal(); $("a-pq").focus();
@@ -288,6 +301,7 @@ else (() => {
     }
     if (my !== pk.tok) return;
     if (q && (dim === "region" || dim === "pyeon")) items = items.filter((x) => x[1].includes(q));
+    if (q && LIKE[dim]) items.unshift(["~like:" + q, `'${q}' 포함 전체`]);  // 정책도움e 의 글자 입력 칸처럼 부분 일치로 거르기
     pk.items = items; pk.more = more;
     if (err) { $("a-pl").innerHTML = `<div class="m">${esc(err)}</div>`; $("a-pn").textContent = ""; $("a-pl-h").textContent = "전체 목록"; return; }
     $("a-pl-h").textContent = `전체 목록(${items.length.toLocaleString("ko-KR")}${more ? "+" : ""})`;
@@ -305,6 +319,7 @@ else (() => {
     else if (pk.sel.size >= PICK_MAX) { e.target.checked = false; $("a-pn").textContent = `${PICK_MAX}개까지 고를 수 있습니다.`; return; }
     else {
       if (pk.dim === "region") { if (v === "all") pk.sel.clear(); else pk.sel.delete("all"); } // 전국은 다른 지역과 같이 고르지 않는다
+      if (v.startsWith("~like:")) [...pk.sel.keys()].filter((x) => x.startsWith("~like:")).forEach((x) => pk.sel.delete(x)); // 포함 조건은 하나
       pk.sel.set(v, t);
       if (pk.dim === "region") $("a-pl").querySelectorAll("input").forEach((x) => (x.checked = pk.sel.has(pk.items[+x.dataset.i][0])));
     }
@@ -325,13 +340,17 @@ else (() => {
       draft.all = keys.includes("all");
       draft.uppers = draft.all ? [] : keys.filter((k) => k.startsWith("u:")).map((k) => k.slice(2));
       draft.gov = draft.all ? [] : keys.filter((k) => /^\d{7}$/.test(k));
-    } else if (keys.length) draft.pick[pk.dim] = keys; else delete draft.pick[pk.dim];
+    } else {
+      const lk = keys.find((x) => x.startsWith("~like:")), vs = keys.filter((x) => !x.startsWith("~like:"));
+      if (vs.length) draft.pick[pk.dim] = vs; else delete draft.pick[pk.dim];
+      if (lk) draft.like[pk.dim] = lk.slice(6); else delete draft.like[pk.dim];
+    }
     drawFields();
   }
   function apply(d) {
     const none = !d.all && !d.uppers.length && !d.gov.length;
     setParams({ a_all: d.all ? "1" : "", a_upper: d.uppers.join(","), a_gov: d.gov.join(",") || (d.all || d.uppers.length ? "" : none ? "-" : ""),
-      a_p: Object.keys(d.pick).length ? JSON.stringify(d.pick) : "", a_aid: d.aid, a_f: "", a_page: "" });
+      a_p: Object.keys(d.pick).length ? JSON.stringify(d.pick) : "", a_l: Object.keys(d.like || {}).length ? JSON.stringify(d.like) : "", a_aid: d.aid, a_f: "", a_page: "" });
   }
   $("a-pick").addEventListener("close", () => { if ($("a-pick").returnValue === "ok") applyPick(); $("a-pick").returnValue = ""; });
   $("aq-grid").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) openPick(b.dataset.c); };
@@ -340,10 +359,10 @@ else (() => {
     if (e.target.id === "aq-unit") setParams({ a_unit: e.target.value === "1" ? "" : e.target.value }); // 단위는 표시만 바꾸므로 바로 적용
   };
   $("aq").onsubmit = (e) => { e.preventDefault(); apply(draft); };
-  $("aq-reset").onclick = () => apply({ gov: [DEF_GOV], uppers: [], all: false, pick: {}, aid: "" });
+  $("aq-reset").onclick = () => apply({ gov: [DEF_GOV], uppers: [], all: false, pick: {}, like: {}, aid: "" });
   // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
   const fit = () => {
-    const w = $("a-wrap"); if (route() !== "book" || bkMode() !== "analysis" || !w.offsetParent) return;
+    const w = $("a-wrap"); if (route() !== "book" || !["list", "analysis"].includes(bkMode()) || !w.offsetParent) return;
     const h = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 64); // 카드 안쪽 16 + main 아래 48
     w.style.height = h + "px";
     const over = document.documentElement.scrollHeight - innerHeight; // 아래 여백 등으로 페이지가 아직 넘치면 그만큼 줄인다
@@ -357,7 +376,7 @@ else (() => {
   };
   $("a-col").onchange = () => setParams({ a_col: $("a-col").value === "fund" ? "" : $("a-col").value });
   $("a-reset").onclick = () => setParams({ a_f: "", a_sort: "", a_page: "" });
-  $("a-csv").onclick = () => { const a = window._ana; if (a) downloadCsv("예산서분석.csv", analysisCsv(a.rows, a.dims, a.cols)); };
+  $("a-csv").onclick = () => { const a = window._ana; if (a) downloadCsv(isList() ? "예산서조회.csv" : "예산서분석.csv", analysisCsv(a.rows, a.dims, a.cols)); };
   $("a-pager").onclick = (e) => { const p = e.target.dataset.p; if (p) { setParams({ a_page: p === "1" ? "" : p }); $("a-wrap").scrollTop = 0; } };
   $("a-table").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
