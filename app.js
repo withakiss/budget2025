@@ -87,7 +87,7 @@ function render() {
   const r = route();
   document.querySelectorAll("nav a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
-  document.querySelector(".filters").hidden = ["summary", "bench", "unit", "about"].includes(r); // 이 탭들은 공통 조건을 안 쓴다
+  document.querySelector(".filters").hidden = ["summary", "analysis", "bench", "unit", "about"].includes(r); // 이 탭들은 공통 조건을 안 쓴다
   const s = readState();
   $("f-upper").value = s.upper; $("f-type").value = s.type; $("f-acct").value = s.acct; $("f-pop").value = s.pop;
   if (r !== "overview") return;
