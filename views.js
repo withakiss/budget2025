@@ -223,7 +223,7 @@ else (() => {
     [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("s-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
     $("s-gov").onchange = () => setParams({ s_gov: $("s-gov").value });
     $("s-csv").onclick = () => { const m = sumLast; if (!m) return;
-      downloadCsv(`한눈에_${m.base.name}.csv`, [["구분", "항목", "금액(원)", "우리 비율", "유형평균 비율", "1인당(원)", "유형평균 1인당(원)"],
+      downloadCsv(`요약_${m.base.name}.csv`, [["구분", "항목", "금액(원)", "우리 비율", "유형평균 비율", "1인당(원)", "유형평균 1인당(원)"],
         ...m.accts.map((a) => ["예산규모", a.name, a.bon, "", "", "", ""]),
         ...m.fields.map((f) => ["분야", f.name, f.val, f.share, f.peerShare, "", ""]),
         ...m.funds.map((f) => ["세출 재원", f.name, f.val, f.share, f.peerShare, "", ""]),

@@ -47,6 +47,25 @@ details { margin-top: 16px; font-size: 13px; color: #333; }
 details summary { cursor: pointer; color: var(--ink); font-weight: 500; }
 details ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
 header, main { max-width: 1640px; }
+.answer { font-size: 17px; font-weight: 500; color: var(--ink); background: var(--soft); border-radius: 8px; padding: 12px 14px; margin: 12px 0 6px; }
+#ho-f label { display: inline-flex; gap: 6px; align-items: center; } #ho-f input { font: inherit; font-size: 15px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
+.barcell { min-width: 160px; } .barcell .bar { display: inline-block; height: 10px; background: var(--blue); border-radius: 2px; margin-right: 6px; vertical-align: middle; max-width: 120px; }
+#ho-table details { margin: 0; } #ho-table ul { margin: 6px 0; padding-left: 16px; font-size: 12px; } #ho-table a { color: var(--blue-d); }
+
+header .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; } .brand { font-size: 20px; font-weight: 500; color: var(--ink); text-decoration: none; }
+header .links { margin-left: auto; display: flex; gap: 12px; font-size: 13px; } header .links a { color: var(--blue-d); text-decoration: none; }
+#q-form { position: relative; margin: 12px 0 0; max-width: 760px; } .qbox { display: flex; gap: 6px; }
+#q { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid rgba(0,0,0,.25); border-radius: 6px; }
+#q-form .go { font: inherit; font-size: 15px; padding: 10px 16px; border: 0; border-radius: 6px; background: var(--ink); color: #fff; cursor: pointer; }
+#q-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); margin-top: 4px; }
+#q-sug button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; background: none; padding: 9px 12px; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#q-sug button:hover, #q-sug button.on { background: var(--soft); } #q-sug button .k { color: var(--muted); font-size: 12px; } #q-sug hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
+#q-note { margin: 8px 0 0; font-size: 13px; } #q-note a { color: var(--blue-d); }
+.home h2 { font-size: 18px; margin: 4px 0 12px; } .home .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.card.task .t { font-size: 16px; font-weight: 500; color: var(--ink); text-decoration: none; } .card.task .ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.card.task .ex button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 0; background: var(--soft); color: var(--blue-d); cursor: pointer; }
+#home-sum { margin: 12px 0 0; font-size: 14px; color: #333; }
+
 nav { align-items: center; }
 nav span.off { padding: 10px 14px; font-size: 15px; color: rgba(0,0,0,.3); }
 nav button { margin-left: auto; font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
@@ -156,19 +175,23 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 </head>
 <body>
 <header>
-  <h1>2025 지방자치단체 세출예산 분석</h1>
-  <div class="meta" id="meta">-</div>
+  <div class="top"><a href="#home" class="brand">2025 전국 자치단체 세출예산서</a><span class="meta" id="meta">-</span>
+    <span class="links"><a href="#ai" data-tab="ai">AI 연결</a><a href="#about" data-tab="about">데이터 안내</a></span></div>
+  <form id="q-form" role="search" aria-label="예산서 검색" autocomplete="off">
+    <div class="qbox"><input id="q" maxlength="100" placeholder="검색어 입력 (예: 행사 보험료, 곡성군, 강사료 단가)" aria-label="검색어" aria-autocomplete="list" aria-controls="q-sug">
+      <button type="submit" class="go">검색</button></div>
+    <div id="q-sug" role="listbox" hidden></div>
+  </form>
   <nav>
-    <a href="#overview" data-tab="overview" class="on">개요</a>
-    <a href="#summary" data-tab="summary">한눈에</a>
-    <a href="#explore" data-tab="explore">탐색기</a>
-    <a href="#budget" data-tab="budget">예산서 검색</a>
-    <a href="#analysis" data-tab="analysis">예산서 분석</a>
-    <a href="#bench" data-tab="bench">벤치마킹</a>
-    <a href="#unit" data-tab="unit">단가 비교</a>
-    <a href="#about" data-tab="about">데이터 안내</a>
-    <button type="button" id="p-toggle" aria-controls="panel" aria-expanded="true">사례 검색 접기</button>
+    <a href="#howothers" data-tab="howothers">통계목 검색</a>
+    <a href="#book" data-tab="book">예산서 조회</a>
+    <a href="#cases" data-tab="cases">유사사업 검색</a>
+    <a href="#unit" data-tab="unit">단가 검색</a>
+    <a href="#compare" data-tab="compare">비교</a>
+    <a href="#terms" data-tab="terms">예산서 용어</a>
+    <button type="button" id="p-toggle" aria-controls="panel" aria-expanded="true" hidden>사례 검색 접기</button>
   </nav>
+  <div id="q-note" class="m" hidden></div>
 </header>
 <main>
   <div id="err"></div>
@@ -181,7 +204,20 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
   </div>
   <div class="layout" id="layout">
   <div class="content">
-  <section data-tab="overview">
+  <section data-tab="home">
+  <div class="home">
+    <h2>예산서에서 무엇을 찾으세요?</h2>
+    <div class="cards" id="home-cards">
+      <div class="card task"><a href="#howothers" class="t">통계목 검색</a><div class="ex"><button type="button" data-task="howothers" data-q="행사 보험료">행사 보험료</button><button type="button" data-task="howothers" data-q="TV 수신료">TV 수신료</button><button type="button" data-task="howothers" data-q="학습동아리">학습동아리</button></div></div>
+      <div class="card task"><a href="#book" class="t">예산서 조회</a><div class="ex"><button type="button" data-task="book" data-q="">다른 시군 예산서</button><button type="button" data-task="book" data-q="" data-upto="2">2차 추경까지</button><button type="button" data-task="book" data-q="">엑셀 다운로드</button></div></div>
+      <div class="card task"><a href="#cases" class="t">유사사업 검색</a><div class="ex"><button type="button" data-task="cases" data-q="청년 월세 지원">청년 월세 지원</button><button type="button" data-task="cases" data-q="산불 감시 드론">산불 감시 드론</button></div></div>
+      <div class="card task"><a href="#unit" class="t">단가 검색</a><div class="ex"><button type="button" data-task="unit" data-q="강사료">강사료</button><button type="button" data-task="unit" data-q="위원회 수당">위원회 수당</button><button type="button" data-task="unit" data-q="기념품">기념품</button></div></div>
+      <div class="card task"><a href="#compare" class="t">비교</a><div class="ex"><button type="button" data-task="compare" data-q="">유사단체 1인당</button><button type="button" data-task="compare" data-q="">차수별 변화</button></div></div>
+      <div class="card task"><a href="#terms" class="t">예산서 용어</a><div class="ex"><button type="button" data-task="terms" data-q="△">△ 표시</button><button type="button" data-task="terms" data-q="기·도·시">기·도·시</button><button type="button" data-task="terms" data-q="간주">간주</button></div></div>
+    </div>
+    <p class="m" id="home-sum"></p>
+  </div>
+  <details id="home-more"><summary>전국 현황 차트 및 자치단체별 표</summary>
   <section class="kpis">
     <div class="card kpi"><div class="k">당초예산</div><div class="v" id="k-bon">-</div><div class="s" id="k-bon-s">-</div></div>
     <div class="card kpi"><div class="k">최종예산</div><div class="v" id="k-fin">-</div><div class="s" id="k-fin-s">-</div></div>
@@ -200,9 +236,19 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <div class="hrow"><h2 id="t-table">자치단체별</h2><button type="button" class="chip" id="laf-csv">CSV</button></div>
     <div class="scroll"><table id="laf"></table></div>
   </section>
+  </details>
+  </section>
+  <section data-tab="howothers" class="card" hidden>
+    <h2>통계목 검색</h2>
+    <form id="ho-f" class="row" role="search" aria-label="통계목 검색"><label>경비 <input id="ho-q" maxlength="50" placeholder="예: 행사 보험료"></label>
+      <label>지역 <select id="ho-up"><option value="">전국</option></select></label><button type="submit" class="btn">검색</button></form>
+    <p class="answer" id="ho-ans" role="status"></p>
+    <p class="m" id="ho-note"></p>
+    <div class="hrow"><span class="m" id="ho-head"></span><button type="button" class="chip" id="ho-csv">CSV</button></div>
+    <div class="scroll"><table id="ho-table"></table></div>
   </section>
   <section data-tab="summary" class="card" hidden>
-    <h2>자치단체 한눈에</h2>
+    <h2>자치단체 요약</h2>
     <div class="tools">
       <label>자치단체<select id="s-gov"></select></label>
       <button type="button" class="btn csv" id="s-csv">CSV</button>
@@ -238,7 +284,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
         <select id="bq-gov" aria-label="자치단체 추가"><option value="">자치단체 추가</option></select>
         <button type="submit" class="btn go">검색</button>
       </div>
-      <details id="bq-more"><summary>조건 더 보기</summary>
+      <details id="bq-more"><summary>상세 검색</summary>
         <div class="more">
           <label>분야<select id="bq-fld"><option value="">전체</option></select></label>
           <label>부문<select id="bq-sect"><option value="">전체</option></select></label>
@@ -375,7 +421,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
       <li>결산집행률 = 365 세출결산 ÷ 365 최종예산액. 회계를 고르면 표시하지 않습니다.</li>
       <li>경남본청·양산시·합천군·제주본청은 e호조 코드를 365 코드로 바꿨습니다.</li>
     </ul>
-    <h3>한눈에</h3>
+    <h3>요약</h3>
     <ul>
       <li>유형평균 = 같은 유형·인구 ±30% 자치단체 값의 평균입니다(행안부 공식 유형 분류가 아님). 비율은 비율의 평균입니다.</li>
       <li>재원 구성은 세입이 아니라 세출의 재원입니다.</li>
@@ -406,7 +452,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h3>예산서 분석</h3>
     <ul>
       <li>산출근거 1단계 줄을 사업 단계별로 펼쳐 세부사업 소계와 재원별 금액을 봅니다. 2단계 이하 내역은 예산합계를 두 번 누르면 나오는 상세에 있습니다.</li>
-      <li>지역·부서·회계·분야·부문·사업·차수·편성목·통계목·산출근거 단추를 누르면 목록이 뜹니다. 찾아서 체크한 값만 봅니다. 지역은 전국·시도 전체·자치단체를 고를 수 있습니다.</li>
+      <li>지역·부서·회계·분야·부문·사업·차수·편성목·통계목·산출근거 버튼을 누르면 목록이 뜹니다. 찾아서 체크한 값만 봅니다. 지역은 전국·시도 전체·자치단체를 고를 수 있습니다.</li>
       <li>조건은 줄마다 겁니다. 통계목이나 산출근거를 고르면 그 줄만 더합니다. 한 번에 10만 줄까지 볼 수 있어, 전국은 다른 조건을 함께 골라야 합니다.</li>
       <li>편성목 이름은 지방자치단체 예산편성 운영기준 별표 11을 따릅니다. 국고보조사업명과 결산은 받은 예산서 자료에 없습니다.</li>
     </ul>
@@ -433,6 +479,9 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="app.js"></script>
 <script src="views.js"></script>
+<script src="route.js"></script>
+<script src="top.js"></script>
+<script src="howothers.js"></script>
 <script src="panel.js"></script>
 <script src="explorer.js"></script>
 <script src="budget.js"></script>
