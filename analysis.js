@@ -173,7 +173,7 @@ else (() => {
     const pages = Math.max(1, Math.ceil((disp.length - 1) / PAGE)), page = Math.min(s.page, pages - 1);
     $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}줄 · 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? ` · 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
     drawTable(s, [disp[0], ...disp.slice(1 + page * PAGE, 1 + (page + 1) * PAGE)], cols);
-    fit();
+    requestAnimationFrame(fit); // 표를 그린 뒤 높이를 잰다
     $("a-pager").innerHTML = pages > 1 ? `<button type="button" class="btn" data-p="${page}" ${page ? "" : "disabled"} aria-label="이전 쪽">‹</button> ${page + 1} / ${pages} <button type="button" class="btn" data-p="${page + 2}" ${page + 1 < pages ? "" : "disabled"} aria-label="다음 쪽">›</button>` : "";
   }
 
@@ -325,7 +325,13 @@ else (() => {
   $("aq-aid").onchange = () => setParams({ a_aid: $("aq-aid").value, a_f: "", a_page: "" });
   $("aq-unit").onchange = () => setParams({ a_unit: $("aq-unit").value === "1" ? "" : $("aq-unit").value });
   // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
-  const fit = () => { const w = $("a-wrap"); if (route() !== "analysis" || !w.offsetParent) return; w.style.height = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 56) + "px"; };
+  const fit = () => {
+    const w = $("a-wrap"); if (route() !== "analysis" || !w.offsetParent) return;
+    const h = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 64); // 카드 안쪽 16 + main 아래 48
+    w.style.height = h + "px";
+    const over = document.documentElement.scrollHeight - innerHeight; // 아래 여백 등으로 페이지가 아직 넘치면 그만큼 줄인다
+    if (over > 0) w.style.height = Math.max(320, h - over) + "px";
+  };
   addEventListener("resize", fit);
   $("a-setbtn").onclick = () => { const o = $("a-set").hidden; $("a-set").hidden = !o; $("a-setbtn").setAttribute("aria-expanded", String(o)); };
   $("a-dims").onchange = () => {
