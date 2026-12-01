@@ -84,7 +84,13 @@ function answerUnit(u) {
   return `${(u.words_used || []).join(" ")} ${g.units}당 중앙값 ${Math.round(g.median).toLocaleString("ko-KR")}원(${g.governments}개 자치단체)`;
 }
 
-if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize, answerUnit };
+// 비교 답 문장: 기준 단체의 1인당 순위
+function answerCompare(b) {
+  if (!b || !b.peers) return "비교할 유사단체가 없습니다.";
+  return `유사단체 ${b.peers}개 중 1인당 ${b.rank}위`;
+}
+
+if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize, answerUnit, answerCompare };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -130,10 +136,10 @@ else (() => {
   // ── 벤치마킹 탭 ──
   function benchState() {
     const p = params();
-    return { base: p.get("base") || "", crit: (p.get("crit") || "type,pop").split(",").filter(Boolean), tol: +(p.get("tol") || 0.3), fld: p.get("bfld") || "" };
+    return { base: p.get("s_gov") || p.get("base") || "", crit: (p.get("crit") || "type,pop").split(",").filter(Boolean), tol: +(p.get("tol") || 0.3), fld: p.get("bfld") || "" };
   }
   function renderBench() {
-    if (route() !== "bench" || !D) return;
+    if (route() !== "compare" || !D) return;
     const s = benchState();
     if (!s.base) s.base = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     $("b-base").value = s.base; $("b-fld").value = s.fld; $("b-tol").value = String(s.tol);
@@ -148,13 +154,28 @@ else (() => {
       r.rule = (codes.length ? "직접 지정" : "비교 단체 없음") + " (조정함)";
     }
     const st = r.stats, fname = s.fld ? D.fields.find((f) => f[0] === s.fld)[1] : "전체";
-    $("b-rule").textContent = `비교 기준: ${r.rule} · 비교 단체 ${r.rows.length - 1}개 · 범위: ${fname}`;
-    $("b-stats").innerHTML = st ? `1인당 최종: 최소 ${fmt(st.min)}원 · 25% ${fmt(st.q1)}원 · 중앙값 <b>${fmt(st.median)}원</b> · 75% ${fmt(st.q3)}원 · 최대 ${fmt(st.max)}원 / 기준 단체 <b>${fmt(r.rows.find((x) => x.isBase).pc)}원</b> (${r.rows.find((x) => x.isBase).rank}위/${r.rows.length})` : "비교 단체가 없습니다. 기준을 넓혀 보세요.";
+    $("b-rule").textContent = `비교 기준: ${r.rule}, 비교 단체 ${r.rows.length - 1}개, 범위: ${fname}`;
+    $("b-stats").innerHTML = st ? `1인당 최종: 최소 ${fmt(st.min)}원, 25% ${fmt(st.q1)}원, 중앙값 <b>${fmt(st.median)}원</b>, 75% ${fmt(st.q3)}원, 최대 ${fmt(st.max)}원 / 기준 단체 <b>${fmt(r.rows.find((x) => x.isBase).pc)}원</b> (${r.rows.find((x) => x.isBase).rank}위/${r.rows.length})` : "비교 단체가 없습니다. 기준을 넓혀 보세요.";
     $("b-table").innerHTML = `<tr><th>순위</th><th>광역</th><th>자치단체</th><th>인구</th><th>재정자립도</th><th>재정규모</th><th>${esc(fname)} 최종</th><th>1인당</th><th>비고</th><th></th></tr>` +
       r.rows.map((x) => `<tr${x.isBase ? ' class="base"' : ""}><td class="num">${x.rank}</td><td>${esc(x.upper)}</td><td>${esc(x.name)}</td><td class="num">${fmt(x.pop)}</td><td class="num">${x.fi ?? "-"}%</td>
         <td class="num" title="${won(x.size)}">${short(x.size)}</td><td class="num" title="${won(x.val)}">${short(x.val)}</td><td class="num">${fmt(x.pc)}원</td>
         <td>${x.isBase ? "기준" : x.above ? '<span class="w">75% 초과</span>' : "-"}</td><td>${x.isBase ? "" : `<button type="button" class="chip" data-x="${x.code}">빼기</button>`}</td></tr>`).join("");
     window._bench = { r, fname };
+    const me = r.rows.find((x) => x.isBase);
+    $("cmp-ans").textContent = `${me.upper} ${me.name} ${fname}: ` + answerCompare({ peers: r.rows.length - 1, rank: me.rank });
+    renderVersions(s.base);
+  }
+  let verKey = "";
+  async function renderVersions(code) {  // 차수별 증감(본예산 → 추경 등), 확정일 순
+    if (code === verKey) return;
+    verKey = code; $("cmp-ver").innerHTML = '<tr><td class="empty-cell">조회 중…</td></tr>';
+    let d;
+    try { const r = await fetch(API + "/api/versions", { method: "POST", body: JSON.stringify({ filters: { governments: [code] } }) }); d = await r.json(); }
+    catch (e) { d = { error: "검색 서버에 연결하지 못했습니다." }; }
+    if (code !== verKey) return;
+    if (d.error || !d.versions) { $("cmp-ver").innerHTML = `<tr><td class="empty-cell">${esc(d.error || "조회하지 못했습니다.")}</td></tr>`; return; }
+    $("cmp-ver").innerHTML = `<tr><th>차수</th><th>구분</th><th>확정일</th><th>증감액</th><th>누적 금액</th></tr>` +
+      d.versions.map((v) => `<tr><td>${esc(v.version_name)}</td><td>${esc(v.kind)}</td><td>${esc(v.confirmed)}</td><td class="num ${v.amount < 0 ? "neg" : ""}" title="${won(v.amount)}">${short(v.amount)}</td><td class="num" title="${won(v.cumulative)}">${short(v.cumulative)}</td></tr>`).join("");
   }
   function initBench() {
     const opts = [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko"));
@@ -211,12 +232,12 @@ else (() => {
   // ── 요약 탭 ──
   let sumLast = null;
   function renderSummary() {
-    if (route() !== "summary" || !D) return;
+    if (route() !== "compare" || !D) return;
     let code = params().get("s_gov");
     if (!D.lafs.some((l) => l[0] === code)) code = D.lafs.find((l) => l[2] === "곡성군")?.[0] || D.lafs[0][0];
     $("s-gov").value = code;
     const m = (sumLast = summarize(D, code)), b = m.base;
-    $("s-rule").innerHTML = `${esc(b.upper)} ${esc(b.name)} · ${esc(b.type)} · 인구 ${fmt(b.pop)}명 · 유형평균 ${m.peers.n}개 자치단체 (<a href="#bench?base=${esc(code)}">벤치마킹</a>)`;
+    $("s-rule").innerHTML = `${esc(b.upper)} ${esc(b.name)}, ${esc(b.type)}, 인구 ${fmt(b.pop)}명, 유형평균 ${m.peers.n}개 자치단체`;
     const box = (k, v, cls = "") => `<div class="box ${cls}"><div class="k">${esc(k)}</div><div class="v" title="${won(v)}">${short(v)}</div></div>`;
     $("s-sizes").innerHTML = box("예산규모(통합회계)", m.total, "total") + '<span class="op">=</span>' + m.accts.map((a) => box(a.name, a.bon)).join('<span class="op">+</span>')
       + `<span class="note" style="margin-left:8px">최종예산 ${short(m.totalFinal)}</span>`;
@@ -238,7 +259,7 @@ else (() => {
   }
   function initSummary() {
     [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("s-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
-    $("s-gov").onchange = () => setParams({ s_gov: $("s-gov").value });
+    $("s-gov").onchange = () => setParams({ s_gov: $("s-gov").value, base: "" });
     $("s-csv").onclick = () => { const m = sumLast; if (!m) return;
       downloadCsv(`요약_${m.base.name}.csv`, [["구분", "항목", "금액(원)", "우리 비율", "유형평균 비율", "1인당(원)", "유형평균 1인당(원)"],
         ...m.accts.map((a) => ["예산규모", a.name, a.bon, "", "", "", ""]),

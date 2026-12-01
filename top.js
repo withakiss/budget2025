@@ -111,6 +111,8 @@ else (() => {
   };
   window.addEventListener("hashchange", bookSync); bookSync();
 
+  $("ai-copy").addEventListener("click", () => navigator.clipboard.writeText($("ai-url").textContent).then(() => ($("ai-copy").textContent = "복사됨")));
+
   // 화면에서 쓴 검색어를 상단 검색창에 유지
   const sync = () => { const p = params(); const v = p.get("h_q") || p.get("c_q") || p.get("u_q") || p.get("t_q") || p.get("b_text"); if (v && document.activeElement !== q) q.value = v; };
   window.addEventListener("hashchange", sync); sync();
