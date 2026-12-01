@@ -92,8 +92,8 @@ else (() => {
     $("p-total").textContent = last.total ? `${last.total.toLocaleString()}건${last.total > items.length ? ` 중 ${items.length}건` : ""}` : "결과 없음";
     $("p-list").innerHTML = items.map((it) => {
       const i = it.biz, l = B.lafs[C.laf[i]];
-      return `<li data-b="${i}" tabindex="0" title="상세 조회"><label class="pick" onclick="event.stopPropagation()"><input type="checkbox" value="${i}" aria-label="비교 선택"></label><div class="t">${esc(l[1])} ${esc(l[2])} · ${esc(B.names[C.name[i]])}</div>
-        <div class="m">단위 ${esc(B.ubiz[C.ubiz[i]])} · ${esc(F[C.fld[i]][1])}</div>
+      return `<li data-b="${i}" tabindex="0" title="상세 조회"><label class="pick" onclick="event.stopPropagation()"><input type="checkbox" value="${i}" aria-label="비교 선택"></label><div class="t">${esc(l[1])} ${esc(l[2])}, ${esc(B.names[C.name[i]])}</div>
+        <div class="m">단위 ${esc(B.ubiz[C.ubiz[i]])}, ${esc(F[C.fld[i]][1])}</div>
         <div class="a" title="당초 ${won(C.bon[i])} / 최종 ${won(C.fin[i])}">당초 ${short(C.bon[i])} → 최종 ${short(C.fin[i])}</div>
         ${it.lines.map((t) => `<div class="l">${esc(t)}</div>`).join("")}</li>`;
     }).join("");

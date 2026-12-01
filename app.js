@@ -168,7 +168,7 @@ async function main() {
   } catch (e) {
     return fail("데이터를 불러오지 못했습니다. 새로고침해 주세요.");
   }
-  $("meta").textContent = `${D.meta.year}년 · 단위 ${D.meta.unit}`;
+  $("meta").textContent = `${D.meta.year}년, 단위 ${D.meta.unit}`;
   [...new Set(D.lafs.map((l) => l[1]))].sort().forEach((u) => $("f-upper").add(new Option(u, u)));
   const onF = () => writeState({ upper: $("f-upper").value, type: $("f-type").value, acct: $("f-acct").value, pop: $("f-pop").value });
   ["f-upper", "f-type", "f-acct", "f-pop"].forEach((id) => $(id).addEventListener("change", onF));

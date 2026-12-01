@@ -47,7 +47,7 @@ else (() => {
     if (last.error) { $("ho-ans").textContent = last.error; $("ho-table").innerHTML = ""; return; }
     $("ho-ans").textContent = answerHowOthers(last);
     $("ho-note").textContent = last.items && last.items.length ? last.note || "" : "";
-    $("ho-head").textContent = `${up || "전국"} · 산출근거 ${(last.total_lines || 0).toLocaleString("ko-KR")}행`;
+    $("ho-head").textContent = `${up || "전국"}, 산출근거 ${(last.total_lines || 0).toLocaleString("ko-KR")}행`;
     const bar = (x) => `<span class="bar" style="width:${Math.max(2, Math.round(x.share * 100))}%"></span>`;
     $("ho-table").innerHTML = `<tr><th>통계목</th><th>편성목</th><th>편성 자치단체</th><th>비율</th><th>금액</th><th>예시</th></tr>` +
       (last.items || []).map((x, i) => `<tr><td><b>${esc(x.stat_item)}</b> <span class="m">${esc(x.stat_item_code)}</span></td><td>${esc(x.budget_group_name || "")}</td>

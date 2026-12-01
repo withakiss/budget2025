@@ -116,7 +116,7 @@ else (() => {
     try {
       const d = await api(`/api/business?id=${id}`);
       const tbl = (head, rows) => `<table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("") || `<tr>${head.map(() => "<td>-</td>").join("")}</tr>`}</table>`;
-      box.innerHTML = `<h2>${esc(d.upper)} ${esc(d.government)} · ${esc(d.business)}</h2>
+      box.innerHTML = `<h2>${esc(d.upper)} ${esc(d.government)}, ${esc(d.business)}</h2>
         <div class="m">${esc(d.field)} › ${esc(d.sector)} › ${esc(d.policy_business)} › ${esc(d.unit_business)}</div>
         <p class="a">당초 <b title="${won(N(d.original))}">${short(N(d.original))}</b> → 최종 <b title="${won(N(d.final))}">${short(N(d.final))}</b></p>
         <h3>차수별</h3>${tbl(["차수", "확정일", "금액·증감액"], d.versions.map((v) => `<tr><td>${esc(v.version_name)}</td><td>${esc(v.confirmed ?? "-")}</td><td class="num" title="${won(N(v.amount))}">${short(N(v.amount))}</td></tr>`))}

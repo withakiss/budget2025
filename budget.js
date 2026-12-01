@@ -200,7 +200,7 @@ else (() => {
     if (matchMedia("(max-width: 900px)").matches) $("b-treebox").open = false;
   }
 
-  const PH = { kw: "사업명·산출근거 키워드 (예: 청년 창업)", meaning: "비슷한 뜻으로 찾기 (예: 산불 감시용 드론 임차)" };
+  const PH = { kw: "사업명, 산출근거 키워드 (예: 청년 창업)", meaning: "비슷한 뜻으로 찾기 (예: 산불 감시용 드론 임차)" };
   const setPh = () => ($("bq-q").placeholder = PH[$("bq-scope").value]);
   const CLEAR_ALL = { b_gov: "", b_fld: "", b_sect: "", b_stat: "", b_name: "", b_text: "", b_min: "", b_max: "", b_x: "", b_node: "", b_page: "", b_tmode: "", b_amt: "", b_sort: "", upper: "", type: "", acct: "", pop: "" };
   function fillForm(s) {
@@ -278,7 +278,7 @@ else (() => {
       const kids = open && !isBiz ? treeChildren(B, ids, path, s.mode) : [];
       const head = isBiz ? `<span class="tw"></span><a href="#" data-b="${path[path.length - 1].v}">${esc(label)}</a>`
         : `<button type="button" class="tw" data-t='${esc(pk)}' aria-expanded="${open}">${open ? "▾" : "▸"}</button><a href="#" data-n='${esc(pk)}' class="${pk === cur ? "on" : ""}">${esc(label)}</a>`;
-      return `<li>${head} <span class="m">${n.toLocaleString()} · ${short(fin)}</span>` + (kids.length ? `<ul>${kids.slice(0, 100).map((c) => li([...path, { k: c.k, v: c.v }], c.label, c.n, c.fin)).join("")}${kids.length > 100 ? `<li class="m">… 그 밖 ${(kids.length - 100).toLocaleString()}개는 목록에서 보세요</li>` : ""}</ul>` : "") + "</li>";
+      return `<li>${head} <span class="m">${n.toLocaleString()}, ${short(fin)}</span>` + (kids.length ? `<ul>${kids.slice(0, 100).map((c) => li([...path, { k: c.k, v: c.v }], c.label, c.n, c.fin)).join("")}${kids.length > 100 ? `<li class="m">… 그 밖 ${(kids.length - 100).toLocaleString()}개는 목록에서 보세요</li>` : ""}</ul>` : "") + "</li>";
     };
     const tot = ids.reduce((a, i) => a + B.cols.fin[i], 0);
     $("b-tree").innerHTML = `<ul class="tree">${li([], "전체", ids.length, tot)}</ul>`;
@@ -288,8 +288,8 @@ else (() => {
     const ids = sorted.ids, fin = ids.reduce((a, i) => a + B.cols.fin[i], 0);
     const crumbs = s.node.map((p, k) => { const i = ids[0] ?? found.ids.find((x) => inPath(B, x, s.node.slice(0, k + 1)));
       return `<a href="#" data-n='${esc(JSON.stringify(s.node.slice(0, k + 1).map((q) => [q.k, q.v])))}'>${esc(i == null ? p.v : bLabel(B, p.k, i))}</a>`; });
-    const rank = found.ranked ? ` <span class="m">· 최대 500건</span>` : "";
-    $("b-head").innerHTML = `${found.key === "{}" ? "전국 세부사업" : "검색 결과"} <b>${found.ids.length.toLocaleString()}</b>건` + (s.node.length ? ` · 범위 <a href="#" data-n="[]">전체</a> › ${crumbs.join(" › ")} <b>${ids.length.toLocaleString()}</b>건` : "") + ` · 최종 합계 <b title="${won(fin)}">${short(fin)}</b> <span class="m">(세부사업 전체 금액)</span>` + rank;
+    const rank = found.ranked ? ` <span class="m">, 최대 500건</span>` : "";
+    $("b-head").innerHTML = `${found.key === "{}" ? "전국 세부사업" : "검색 결과"} <b>${found.ids.length.toLocaleString()}</b>건` + (s.node.length ? `, 범위 <a href="#" data-n="[]">전체</a> › ${crumbs.join(" › ")} <b>${ids.length.toLocaleString()}</b>건` : "") + `, 최종 합계 <b title="${won(fin)}">${short(fin)}</b> <span class="m">(세부사업 전체 금액)</span>` + rank;
   }
 
   // ── 목록 ──
@@ -301,7 +301,7 @@ else (() => {
       $("bs-table").innerHTML = `<tr><th><input type="checkbox" id="bs-all" ${pg.length && pg.every((i) => sel.has(i)) ? "checked" : ""} title="이 페이지 모두 체크(최대 ${B_PICK}건)" aria-label="이 페이지 모두 체크"></th><th>자치단체</th><th>부서</th><th>세부사업</th><th>정책 › 단위사업</th><th>주요 통계목</th><th>당초</th><th>최종</th>${lineCol ? "<th>조건 해당액</th>" : ""}</tr>` +
         (pg.length ? pg.map((i) => { const l = B.lafs[C.laf[i]], x = extras.get(ek + ":" + i);
           return `<tr><td><input type="checkbox" data-c="${i}" aria-label="체크" ${sel.has(i) ? "checked" : full ? "disabled" : ""}></td><td>${esc(l[1])} ${esc(l[2])}</td><td>${esc(x ? x.dept || "-" : "…")}</td>
-            <td><a href="#" data-b="${i}">${esc(B.names[C.name[i]])}</a>${x && x.hit_lines && x.hit_lines.length ? `<div class="m hit">산출근거: ${x.hit_lines.map(esc).join(" · ")}</div>` : ""}</td><td class="m">${esc(B.pbizs[C.pbiz[i]])} › ${esc(B.ubiz[C.ubiz[i]])}</td><td class="m">${esc(x ? x.stat_items.join(", ") || "-" : "…")}</td>
+            <td><a href="#" data-b="${i}">${esc(B.names[C.name[i]])}</a>${x && x.hit_lines && x.hit_lines.length ? `<div class="m hit">산출근거: ${x.hit_lines.map(esc).join(", ")}</div>` : ""}</td><td class="m">${esc(B.pbizs[C.pbiz[i]])} › ${esc(B.ubiz[C.ubiz[i]])}</td><td class="m">${esc(x ? x.stat_items.join(", ") || "-" : "…")}</td>
             <td class="num" title="${won(C.bon[i])}">${short(C.bon[i])}</td><td class="num" title="${won(C.fin[i])}">${short(C.fin[i])}</td>${lineCol ? `<td class="num">${x ? short(N(x.matched)) : "…"}</td>` : ""}</tr>`; }).join("")
           : `<tr><td colspan="9" class="empty-cell">이 범위에 해당하는 예산서가 없습니다</td></tr>`);
     };
@@ -319,7 +319,7 @@ else (() => {
   // ── 하단 막대 · 비교 · AI ──
   function renderBar(s) {
     $("b-bar").hidden = !s.sel.length || !(route() === "book" && bkMode() === "search");
-    $("b-count").textContent = `${s.sel.length}/${B_PICK}건 선택` + (capped ? ` · 최대 ${B_PICK}건` : "");
+    $("b-count").textContent = `${s.sel.length}/${B_PICK}건 선택` + (capped ? `, 최대 ${B_PICK}건` : "");
     capped = false;
   }
   async function getCmp(s) {
@@ -379,7 +379,7 @@ else (() => {
     $("bp-table").innerHTML = `<tr><th>${esc(rl)}</th>${m.cols.map((c) => `<th>${esc(dimLabel(res.col, c))}</th>`).join("")}<th>합계</th></tr>` +
       m.rows.slice(0, 2000).map((r, ri) => `<tr><td>${esc(dimLabel(res.row, r.key))}</td>${m.cols.map((c, ci) => cell(r.cells[c], c === "그 밖" ? "" : `data-r="${ri}" data-c="${ci}"`, true)).join("")}${cell(r.total, `data-r="${ri}"`, !m.cols.length)}</tr>`).join("") +
       (m.cols.length ? `<tr class="base"><td>합계</td>${m.cols.map((c, ci) => cell(m.colTotals[c], c === "그 밖" ? "" : `data-c="${ci}"`)).join("")}${cell(m.total, "")}</tr>` : "");
-    $("bp-note").textContent = `${res.cell_count.toLocaleString()}칸${m.other ? " · 열이 30개를 넘어 나머지는 '그 밖'(당초·최종·증감액만 합산)" : ""} · 칸을 누르면 그 조건의 예산서 목록으로 갑니다. 세부사업 수·비율은 칸마다 따로 계산해 더하면 합계와 다를 수 있습니다.`;
+    $("bp-note").textContent = `${res.cell_count.toLocaleString()}칸${m.other ? ", 열이 30개를 넘어 나머지는 '그 밖'(당초·최종·증감액만 합산)" : ""}, 칸을 누르면 그 조건의 예산서 목록으로 갑니다. 세부사업 수·비율은 칸마다 따로 계산해 더하면 합계와 다를 수 있습니다.`;
     window._piv = { m, res };
     if (!$("bp-chartbox").hidden) drawPivotChart();
   }

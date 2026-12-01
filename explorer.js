@@ -59,7 +59,7 @@ else (() => {
     $("e-crumbs").innerHTML = crumbs.map(([t, q], k) => k === crumbs.length - 1 ? `<b>${esc(t)}</b>`
       : `<a href="#" data-q='${esc(JSON.stringify(q))}'>${esc(t)}</a>`).join(" › ");
     const fl = [f.upper, f.type, f.acct, f.pop && { lt5: "인구 5만 미만", "5to10": "인구 5만~10만", "10to50": "인구 10만~50만", ge50: "인구 50만 이상" }[f.pop]].filter(Boolean);
-    $("e-total").textContent = `${r.level}별 ${r.rows.length.toLocaleString()}개 · 세부사업 ${r.total.n.toLocaleString()}개 · 최종 ${short(r.total.fin)}${fl.length ? " · 조건: " + fl.join(", ") : ""}`;
+    $("e-total").textContent = `${r.level}별 ${r.rows.length.toLocaleString()}개, 세부사업 ${r.total.n.toLocaleString()}개, 최종 ${short(r.total.fin)}${fl.length ? ", 조건: " + fl.join(", ") : ""}`;
         // 막대(상위 20)
     const top = r.rows.slice(0, 20);
     const box = $("e-chart").parentElement;
