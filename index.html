@@ -128,14 +128,21 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #b-ai-form { display: flex; gap: 6px; margin: 8px 0; } #b-ai-q { flex: 1; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; }
 .ai-a { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; } .ai-a .q { font-weight: 500; margin: 0 0 6px; } .ai-a .a { line-height: 1.6; }
 .w { color: var(--neg); font-size: 13px; }
-#aq .main { display: flex; flex-wrap: wrap; gap: 8px; } #aq .main select, #aq .main input, #aq .main button { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; }
-#aq .main #aq-biz { flex: 1 1 220px; min-width: 0; } #aq .main #aq-gov { max-width: 240px; min-width: 0; } #aq .main .go, #a-dlg .go { background: var(--ink); color: #fff; border: 0; }
-#aq-govs { margin: 8px 0 0; } #aq-more { margin-top: 10px; } #aq-more summary { font-size: 13px; color: var(--blue-d); font-weight: 500; }
-#aq-more .more { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; padding: 12px; background: var(--th); border-radius: 8px; }
-#aq-more label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); } #aq-more input, #aq-more select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; min-width: 0; width: 100%; }
 .asec .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; font-size: 13px; } .asec .arow .m { flex: 1 1 200px; font-size: 14px; color: var(--ink); }
 #a-set { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; } #a-dims label { display: inline-flex; gap: 3px; align-items: center; margin-right: 8px; }
-#a-wrap { max-height: 70vh; } #a-table td { white-space: nowrap; vertical-align: top; } #a-table td.t { white-space: normal; min-width: 120px; max-width: 220px; } #a-table td.t.x { min-width: 200px; max-width: 320px; } #a-table td.n { text-align: right; }
+#aq-bar { display: flex; flex-wrap: wrap; gap: 6px; } #aq-bar button { font: inherit; font-size: 14px; padding: 7px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; cursor: pointer; }
+#aq-bar button.on { border-color: var(--blue-d); color: var(--blue-d); background: var(--soft); font-weight: 500; } #aq-chips { margin: 8px 0 0; }
+.asec .arow label { display: inline-flex; gap: 4px; align-items: center; } .asec .arow select { font: inherit; font-size: 13px; padding: 3px 6px; width: auto; min-width: 0; }
+#a-pick .go { background: var(--ink); color: #fff; border: 0; } #a-pick { border: 1px solid var(--line); border-radius: 8px; padding: 16px; width: min(760px, 94vw); } #a-pick h3 { margin: 0 0 10px; font-size: 15px; }
+#a-pick .pick2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #a-pick .ph { font-size: 13px; font-weight: 500; background: var(--th); padding: 6px 8px; border-radius: 4px; }
+#a-pick input[type=search] { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+#a-pick .list { height: min(50vh, 360px); overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; margin-top: 6px; font-size: 13px; }
+#a-pick .list label { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; } #a-pick .list .a { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+#a-pick .list.sel button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 0; font: inherit; cursor: pointer; } #a-pick .list.sel button::before { content: "− "; color: var(--neg); }
+@media (max-width: 640px) { #a-pick .pick2 { grid-template-columns: 1fr; } #a-pick .list { height: 28vh; } }
+#a-table th.sum, #a-table td.sum { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 6px -6px rgba(1,1,32,.35); } #a-table th.sum { z-index: 3; background: var(--th); }
+#a-table tr.sub td.sum { background: var(--th); } #a-table tr.tot td.sum { background: var(--soft); }
+#a-wrap { max-height: none; } #a-table td { white-space: nowrap; vertical-align: top; } #a-table td.t { white-space: normal; min-width: 120px; max-width: 220px; } #a-table td.t.x { min-width: 200px; max-width: 320px; } #a-table td.n { text-align: right; }
 #a-table td.e { border-top-color: transparent; } #a-table tr.sub td { background: var(--th); font-weight: 500; } #a-table tr.tot td { background: var(--soft); font-weight: 500; }
 #a-table th button { border: 0; background: none; cursor: pointer; padding: 0 2px; color: var(--muted); font-size: 12px; } #a-table th button.on { color: var(--blue-d); }
 #a-table td.n.go { cursor: pointer; color: var(--blue-d); }
@@ -287,34 +294,28 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
   <section data-tab="analysis" class="card asec" hidden>
     <h2>예산서 분석</h2>
     <form id="aq" role="search" aria-label="예산서 분석 조건">
-      <div class="main">
-        <select id="aq-gov" aria-label="지역 추가"><option value="">지역 추가</option></select>
-        <input id="aq-biz" maxlength="50" placeholder="세부사업명 (예: 1인가구)" aria-label="세부사업명">
-        <button type="submit" class="btn go">조회</button>
-      </div>
-      <div class="chips" id="aq-govs" aria-label="고른 지역(누르면 뺌)"></div>
-      <details id="aq-more"><summary>조건 더 보기</summary>
-        <div class="more">
-          <label>회계<select id="aq-acct"><option value="">전체</option><option>일반회계</option><option>기타특별회계</option><option>공기업특별회계</option><option>기금</option></select></label>
-          <label>부서<input id="aq-dept" maxlength="40"></label>
-          <label>정책사업<input id="aq-pbiz" maxlength="50"></label>
-          <label>단위사업<input id="aq-ubiz" maxlength="50"></label>
-          <label>통계목<input id="aq-stat" maxlength="40" placeholder="예: 사무관리비"></label>
-          <label>자체·보조<select id="aq-aid"><option value="">전체</option><option>자체</option><option>보조</option></select></label>
-          <label>산출근거<input id="aq-text" maxlength="50"></label>
-          <label>단위<select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label>
-          <div><button type="submit" class="btn">적용</button></div>
-        </div>
-      </details>
+      <div class="cbar" id="aq-bar"></div>
+      <div class="chips" id="aq-chips" aria-label="고른 조건(누르면 뺌)"></div>
     </form>
-    <div class="row arow"><span class="m" id="a-head" role="status"></span>
+    <div class="row arow"><span class="m" id="a-head" role="status"></span><span id="a-pager"></span>
+      <label>자체·보조 <select id="aq-aid"><option value="">전체</option><option>자체</option><option>보조</option></select></label>
+      <label>단위 <select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label>
       <button type="button" class="chip" id="a-setbtn" aria-expanded="false">항목 설정</button><button type="button" class="chip" id="a-csv">CSV</button></div>
     <div id="a-set" hidden>
       <div class="row">행 <span id="a-dims"></span></div>
       <div class="row"><label>열 <select id="a-col"></select></label><button type="button" class="chip" id="a-reset">필터·정렬 초기화</button></div>
     </div>
-    <div class="scroll" id="a-wrap"><table id="a-table"></table></div>
-    <div id="a-pager"></div>
+    <div class="scroll" id="a-wrap" tabindex="0" aria-label="예산서 분석 표"><table id="a-table"></table></div>
+    <dialog id="a-pick" aria-labelledby="a-pick-t">
+      <form method="dialog" id="a-pform">
+        <h3 id="a-pick-t"></h3>
+        <div class="pick2">
+          <div><div class="ph" id="a-pl-h">전체 목록</div><input type="search" id="a-pq" placeholder="찾기" aria-label="목록에서 찾기"><div class="list" id="a-pl"></div><div class="m" id="a-pn"></div></div>
+          <div><div class="ph" id="a-ps-h">고른 목록</div><div class="list sel" id="a-ps"></div></div>
+        </div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="a-pclear">모두 빼기</button><button type="submit" class="btn go" value="ok">확인</button><button type="submit" class="btn" value="cancel">닫기</button></div>
+      </form>
+    </dialog>
     <dialog id="a-dlg" aria-labelledby="a-dlg-t">
       <form method="dialog" id="a-dform">
         <h3 id="a-dlg-t"></h3>

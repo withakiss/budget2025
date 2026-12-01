@@ -1,7 +1,7 @@
 // 예산서 분석 탭: /api/lines 가 준 산출근거 1단계 줄로 행 묶기·재원 열·필터·정렬·소계·CSV 를 브라우저에서 한다.
 const A_DIMS = [["upper", "광역"], ["gov", "자치단체"], ["dept", "부서"], ["acct", "회계"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"],
   ["ubiz", "단위사업"], ["biz", "세부사업"], ["dgr", "차수"], ["aid", "자체·보조"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거"]];
-const A_DEFAULT = ["upper", "gov", "pbiz", "ubiz", "biz", "dgr", "aid", "pyeon", "stmk", "text"];
+const A_DEFAULT = ["gov", "pbiz", "ubiz", "biz", "dgr", "aid", "pyeon", "stmk", "text"]; // 자치단체 칸에 광역이 붙어 광역 열은 기본으로 끔
 const A_COLS = [["fund", "재원"], ["acct", "회계"], ["aid", "자체·보조"], ["", "없음"]];
 // 편성목(통계목 앞 3자리). 출처: 지방자치단체 예산편성 운영기준 별표 11(훈령 449, 2027 기준) — 2025 원천 통계목과 대조함
 const PYEON = { 101: "인건비", 201: "일반운영비", 202: "여비", 203: "업무추진비", 204: "직무수행경비", 205: "의회비", 206: "재료비", 207: "연구개발비",
@@ -109,33 +109,34 @@ else (() => {
     finally { clearTimeout(t); }
   }
 
+  const CONDS = [["region", "지역"], ["dept", "부서"], ["acct", "회계"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"],
+    ["biz", "세부사업"], ["dgr", "차수"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거"]];
+  const PICK_MAX = 100, CTITLE = Object.fromEntries(CONDS), pname = (d, v) => (d === "pyeon" ? `${v} ${PYEON[v] || ""}`.trim() : v || "(없음)");
+  const govName = (c) => { const l = B && B.lafs.find((x) => x[0] === c); return l ? `${l[1]} ${l[2]}` : c; };
+
   function state() {
-    const p = params(), g = (k) => (p.get(k) || "").slice(0, 50);
+    const p = params();
     let gov = (p.get("a_gov") || "").split(",").filter((c) => /^\d{7}$/.test(c)).slice(0, 300);
-    const upper = g("a_upper");
-    if (!gov.length && !upper && p.get("a_gov") !== "-") gov = [DEF_GOV];
+    const uppers = (p.get("a_upper") || "").split(",").filter(Boolean).slice(0, 20), all = p.get("a_all") === "1";
+    if (!gov.length && !uppers.length && !all && p.get("a_gov") !== "-") gov = [DEF_GOV];
+    const raw = jsn(p.get("a_p"), {}), pick = {};
+    for (const [d] of CONDS) if (d !== "region" && Array.isArray(raw[d])) { const v = raw[d].map(String).slice(0, PICK_MAX); if (v.length) pick[d] = v; }
     const on = new Set((p.get("a_dims") || A_DEFAULT.join(",")).split(","));
     const dims = A_DIMS.map((d) => d[0]).filter((d) => on.has(d));
     const sp = (p.get("a_sort") || "").split(":");
-    return { gov, upper, acct: g("a_acct"), dept: g("a_dept"), pbiz: g("a_pbiz"), ubiz: g("a_ubiz"), biz: g("a_biz"), stat: g("a_stat"), aid: g("a_aid"), text: g("a_text"),
+    return { gov: all ? [] : gov, uppers: all ? [] : uppers, all, pick, aid: ["자체", "보조"].includes(p.get("a_aid")) ? p.get("a_aid") : "",
       unit: [1000, 1000000].includes(+p.get("a_unit")) ? +p.get("a_unit") : 1, dims: dims.length ? dims : ["gov"],
       col: p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
       f: jsn(p.get("a_f"), { dims: {}, amt: { conds: [], join: "and" } }), sort: TITLE[sp[0]] || sp[0] === "amt" ? { key: sp[0], dir: sp[1] === "-1" ? -1 : 1 } : null,
       page: Math.max(0, (+p.get("a_page") || 1) - 1) };
   }
-  const filtersOf = (s) => {
-    const f = { account: s.acct, dept_contains: s.dept, pbiz_contains: s.pbiz, ubiz_contains: s.ubiz, biz_contains: s.biz, stat_name_contains: s.stat, aid: s.aid, line_text: s.text };
-    if (s.gov.length) f.governments = s.gov;
-    if (s.upper) f.upper = s.upper;
-    return Object.fromEntries(Object.entries(f).filter(([, v]) => v && v.length));
-  };
+  const filtersOf = (s) => ({ ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
+    ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}) });
   const fmt = (v, s) => (v ? Math.round(v / s.unit).toLocaleString("ko-KR") : v === 0 ? "0" : "");
 
   async function load() {
     B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());
-    const uppers = [...new Set(B.lafs.map((l) => l[1]))];
-    uppers.forEach((u) => $("aq-gov").add(new Option(`${u} 전체`, "u:" + u)));
-    [...B.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("aq-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
+    $("aq-bar").innerHTML = CONDS.map(([k, t]) => `<button type="button" data-c="${k}" aria-haspopup="dialog">${t}</button>`).join("");
     $("a-col").innerHTML = A_COLS.map(([k, t]) => `<option value="${k || "-"}">${t}</option>`).join("");
     $("a-dims").innerHTML = A_DIMS.map(([k, t]) => `<label><input type="checkbox" value="${k}">${t}</label>`).join("");
   }
@@ -143,12 +144,12 @@ else (() => {
   const init = () => initP || (initP = load().catch((e) => { initP = null; throw e; }));
 
   function fillForm(s) {
-    for (const k of ["biz", "acct", "dept", "pbiz", "ubiz", "stat", "aid", "text"]) $("aq-" + k).value = s[k];
-    $("aq-unit").value = String(s.unit); $("aq-gov").value = "";
-    const name = (c) => { const l = B.lafs.find((x) => x[0] === c); return l ? `${l[1]} ${l[2]}` : c; };
-    $("aq-govs").innerHTML = [...(s.upper ? [[`${s.upper} 전체`, "u"]] : []), ...s.gov.map((c) => [name(c), c])]
-      .map(([t, v]) => `<button type="button" class="chip" data-g="${esc(v)}" aria-label="${esc(t)} 빼기">${esc(t)} ×</button>`).join("");
-    $("a-col").value = s.col || "-";
+    const n = (d) => (d === "region" ? (s.all ? 1 : s.gov.length + s.uppers.length) : (s.pick[d] || []).length);
+    $("aq-bar").querySelectorAll("button").forEach((b) => { const k = n(b.dataset.c); b.classList.toggle("on", k > 0); b.textContent = CTITLE[b.dataset.c] + (k ? ` ${k}` : ""); });
+    const chip = (t, attr) => `<button type="button" class="chip" ${attr} aria-label="${esc(t)} 빼기">${esc(t)} ×</button>`;
+    $("aq-chips").innerHTML = [...(s.all ? [chip("전국", 'data-r="all"')] : []), ...s.uppers.map((u) => chip(`${u} 전체`, `data-r="u:${esc(u)}"`)), ...s.gov.map((c) => chip(govName(c), `data-r="${c}"`)),
+      ...Object.entries(s.pick).map(([d, v]) => chip(`${CTITLE[d]}: ${pname(d, v[0])}${v.length > 1 ? ` 외 ${v.length - 1}` : ""}`, `data-c="${d}"`))].join("");
+    $("aq-aid").value = s.aid; $("aq-unit").value = String(s.unit); $("a-col").value = s.col || "-";
     $("a-dims").querySelectorAll("input").forEach((i) => (i.checked = s.dims.includes(i.value)));
   }
 
@@ -172,6 +173,7 @@ else (() => {
     const pages = Math.max(1, Math.ceil((disp.length - 1) / PAGE)), page = Math.min(s.page, pages - 1);
     $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}줄 · 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? ` · 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
     drawTable(s, [disp[0], ...disp.slice(1 + page * PAGE, 1 + (page + 1) * PAGE)], cols);
+    fit();
     $("a-pager").innerHTML = pages > 1 ? `<button type="button" class="btn" data-p="${page}" ${page ? "" : "disabled"} aria-label="이전 쪽">‹</button> ${page + 1} / ${pages} <button type="button" class="btn" data-p="${page + 2}" ${page + 1 < pages ? "" : "disabled"} aria-label="다음 쪽">›</button>` : "";
   }
 
@@ -180,21 +182,21 @@ else (() => {
     const hb = (k, t) => `<button type="button" class="${fd[k] && fd[k].vals && fd[k].vals.length ? "on" : ""}" data-f="${k}" aria-label="${t} 거르기">▽</button><button type="button" class="${s.sort && s.sort.key === k ? "on" : ""}" data-s="${k}" aria-label="${t} 정렬">${sortMark(k)}</button>`;
     const amtOn = (am.conds || []).some((c) => c.v !== "" && c.v != null);
     let h = "<thead><tr>" + s.dims.map((d) => `<th>${TITLE[d]} ${hb(d, TITLE[d])}</th>`).join("") +
-      `<th>예산합계 <button type="button" class="${amtOn ? "on" : ""}" data-f="amt" aria-label="예산합계 거르기">▽</button><button type="button" class="${s.sort && s.sort.key === "amt" ? "on" : ""}" data-s="amt" aria-label="금액순 정렬">${sortMark("amt")}</button></th>` +
+      `<th class="sum">예산합계 <button type="button" class="${amtOn ? "on" : ""}" data-f="amt" aria-label="예산합계 거르기">▽</button><button type="button" class="${s.sort && s.sort.key === "amt" ? "on" : ""}" data-s="amt" aria-label="금액순 정렬">${sortMark("amt")}</button></th>` +
       cols.map((c) => `<th>${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
     const sk = s.dims.indexOf(subLevel(s.dims)), money = (x) => `${cols.map((c) => `<td class="n">${fmt(x.cols[c] || 0, s)}</td>`).join("")}`;
     let prev = null;
     disp.forEach((x, i) => {
-      if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td><td class="n">${fmt(x.amt, s)}</td>${money(x)}</tr>`; return; }
+      if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`; return; }
       const r = x.row, same = (k) => prev && s.dims.slice(0, k + 1).every((d) => (d === "biz" ? prev.biz === r.biz && prev.v.biz === r.v.biz : prev.v[d] === r.v[d]));
       if (x.t === "sub") {
         h += `<tr class="sub">${s.dims.slice(0, sk).map((d, k) => `<td class="${same(k) ? "e" : ""}">${same(k) ? "" : esc(r.v[d])}</td>`).join("")}` +
-          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n${sub(r) ? " go" : ""}" data-b="${sub(r) ? r.biz : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n sum${sub(r) ? " go" : ""}" data-b="${sub(r) ? r.biz : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
         prev = { v: Object.fromEntries(s.dims.slice(0, sk + 1).map((d) => [d, r.v[d]])), biz: r.biz };
         return;
       }
       h += `<tr>${s.dims.map((d, k) => { const e = same(k); return `<td class="${WRAP[d] || ""}${e ? " e" : ""}">${e ? "" : esc(r.v[d])}</td>`; }).join("")}` +
-        `<td class="n${r.biz != null ? " go" : ""}" data-b="${r.biz != null ? r.biz : ""}" title="${r.biz != null ? "두 번 누르면 상세" : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+        `<td class="n sum${r.biz != null ? " go" : ""}" data-b="${r.biz != null ? r.biz : ""}" title="${r.biz != null ? "두 번 누르면 상세" : ""}">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
       prev = r;
     });
     $("a-table").innerHTML = h + "</tbody>";
@@ -239,20 +241,92 @@ else (() => {
     setParams({ a_f: empty ? "" : JSON.stringify(f), a_page: "" });
   }
 
-  $("aq").onsubmit = (e) => {
-    e.preventDefault();
-    const s = state(), g = $("aq-gov").value;
-    const gov = g && !g.startsWith("u:") && !s.gov.includes(g) ? [...s.gov, g] : s.gov, upper = g.startsWith("u:") ? g.slice(2) : s.upper;
-    const v = (k) => $("aq-" + k).value.trim();
-    setParams({ a_gov: gov.join(",") || (upper ? "" : "-"), a_upper: upper, a_biz: v("biz"), a_acct: v("acct"), a_dept: v("dept"), a_pbiz: v("pbiz"), a_ubiz: v("ubiz"),
-      a_stat: v("stat"), a_aid: v("aid"), a_text: v("text"), a_unit: v("unit") === "1" ? "" : v("unit"), a_f: "", a_page: "" });
+  // 조건 팝업: 왼쪽 전체 목록(찾기·체크), 오른쪽 고른 목록. 목록은 지금 지역·다른 조건 안의 값(금액 큰 순 500개)
+  let pk = null, pyeonAll = null;
+  async function openPick(dim) {
+    const s = state(), sel = new Map();
+    if (dim === "region") { if (s.all) sel.set("all", "전국"); s.uppers.forEach((u) => sel.set("u:" + u, `${u} 전체`)); s.gov.forEach((c) => sel.set(c, govName(c))); }
+    else (s.pick[dim] || []).forEach((v) => sel.set(v, pname(dim, v)));
+    pk = { dim, sel, items: [], more: false, tok: 0 };
+    $("a-pick-t").textContent = `${CTITLE[dim]} 고르기`; $("a-pq").value = "";
+    drawSel(); $("a-pick").showModal(); $("a-pq").focus();
+    await loadItems();
+  }
+  async function loadItems() {
+    const q = $("a-pq").value.trim(), my = ++pk.tok, dim = pk.dim;
+    let items = [], more = false, err = "";
+    if (dim === "region") {
+      const ups = [...new Set(B.lafs.map((l) => l[1]))];
+      items = [["all", "전국"], ...ups.map((u) => ["u:" + u, `${u} 전체`]), ...[...B.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).map((l) => [l[0], `${l[1]} ${l[2]}`])];
+    } else {
+      $("a-pl").innerHTML = '<div class="m">불러오는 중…</div>';
+      try {
+        const s = state(), body = { dim, filters: filtersOf(s), q: dim === "pyeon" ? "" : q };
+        const r = dim === "pyeon" && pyeonAll && pyeonAll.key === JSON.stringify(body) ? pyeonAll.r : await post("/api/values", body, 30000);
+        if (dim === "pyeon") pyeonAll = { key: JSON.stringify(body), r };
+        if (r.error) throw new Error(r.error);
+        items = r.values.map(([v, a]) => [v, pname(dim, v), a]); more = r.more;
+      } catch (e) { err = e.message; }
+    }
+    if (my !== pk.tok) return;
+    if (q && (dim === "region" || dim === "pyeon")) items = items.filter((x) => x[1].includes(q));
+    pk.items = items; pk.more = more;
+    if (err) { $("a-pl").innerHTML = `<div class="m">${esc(err)}</div>`; $("a-pn").textContent = ""; $("a-pl-h").textContent = "전체 목록"; return; }
+    $("a-pl-h").textContent = `전체 목록(${items.length.toLocaleString("ko-KR")}${more ? "+" : ""})`;
+    $("a-pl").innerHTML = items.map(([v, t, a], i) => `<label><input type="checkbox" data-i="${i}" ${pk.sel.has(v) ? "checked" : ""}><span>${esc(t)}</span>${a != null ? `<span class="a">${short(a)}</span>` : ""}</label>`).join("") || '<div class="m">없음</div>';
+    $("a-pn").textContent = more ? "금액 큰 500개만 보입니다. 찾기로 좁혀 주세요." : "";
+  }
+  function drawSel() {
+    $("a-ps-h").textContent = `고른 목록(${pk.sel.size})`;
+    $("a-ps").innerHTML = [...pk.sel].map(([v, t]) => `<button type="button" data-v="${esc(v)}" aria-label="${esc(t)} 빼기">${esc(t)}</button>`).join("") || '<div class="m">없음(전체)</div>';
+  }
+  $("a-pl").onchange = (e) => {
+    const i = e.target.dataset.i; if (i == null) return;
+    const [v, t] = pk.items[+i];
+    if (!e.target.checked) pk.sel.delete(v);
+    else if (pk.sel.size >= PICK_MAX) { e.target.checked = false; $("a-pn").textContent = `${PICK_MAX}개까지 고를 수 있습니다.`; return; }
+    else {
+      if (pk.dim === "region") { if (v === "all") pk.sel.clear(); else pk.sel.delete("all"); } // 전국은 다른 지역과 같이 고르지 않는다
+      pk.sel.set(v, t);
+      if (pk.dim === "region") $("a-pl").querySelectorAll("input").forEach((x) => (x.checked = pk.sel.has(pk.items[+x.dataset.i][0])));
+    }
+    drawSel();
   };
-  $("aq-gov").onchange = () => $("aq").requestSubmit();
-  $("aq-govs").onclick = (e) => {
-    const g = e.target.dataset.g; if (!g) return;
-    const s = state(), gov = g === "u" ? s.gov : s.gov.filter((c) => c !== g), upper = g === "u" ? "" : s.upper;
-    setParams({ a_gov: gov.join(",") || (upper ? "" : "-"), a_upper: upper, a_f: "", a_page: "" });
+  $("a-ps").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    pk.sel.delete(b.dataset.v); drawSel();
+    $("a-pl").querySelectorAll("input").forEach((x) => (x.checked = pk.sel.has(pk.items[+x.dataset.i][0])));
   };
+  let qt = 0;
+  $("a-pq").oninput = () => { clearTimeout(qt); qt = setTimeout(loadItems, 250); };
+  $("a-pq").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
+  $("a-pclear").onclick = () => { pk.sel.clear(); drawSel(); $("a-pl").querySelectorAll("input").forEach((x) => (x.checked = false)); };
+  function applyPick() {
+    const s = state(), keys = [...pk.sel.keys()];
+    if (pk.dim === "region") {
+      const all = keys.includes("all"), ups = keys.filter((k) => k.startsWith("u:")).map((k) => k.slice(2)), gov = keys.filter((k) => /^\d{7}$/.test(k));
+      setParams({ a_all: all ? "1" : "", a_upper: all ? "" : ups.join(","), a_gov: all ? "" : gov.join(",") || (ups.length ? "" : "-"), a_f: "", a_page: "" });
+    } else {
+      const p = { ...s.pick };
+      if (keys.length) p[pk.dim] = keys; else delete p[pk.dim];
+      setParams({ a_p: Object.keys(p).length ? JSON.stringify(p) : "", a_f: "", a_page: "" });
+    }
+  }
+  $("a-pick").addEventListener("close", () => { if ($("a-pick").returnValue === "ok") applyPick(); $("a-pick").returnValue = ""; });
+  $("aq-bar").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) openPick(b.dataset.c); };
+  $("aq-chips").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const s = state();
+    if (b.dataset.c) { const p = { ...s.pick }; delete p[b.dataset.c]; setParams({ a_p: Object.keys(p).length ? JSON.stringify(p) : "", a_f: "", a_page: "" }); return; }
+    const r = b.dataset.r, ups = s.uppers.filter((u) => "u:" + u !== r), gov = s.gov.filter((c) => c !== r);
+    setParams({ a_all: "", a_upper: ups.join(","), a_gov: gov.join(",") || (ups.length ? "" : "-"), a_f: "", a_page: "" });
+  };
+  $("aq").onsubmit = (e) => e.preventDefault();
+  $("aq-aid").onchange = () => setParams({ a_aid: $("aq-aid").value, a_f: "", a_page: "" });
+  $("aq-unit").onchange = () => setParams({ a_unit: $("aq-unit").value === "1" ? "" : $("aq-unit").value });
+  // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
+  const fit = () => { const w = $("a-wrap"); if (route() !== "analysis" || !w.offsetParent) return; w.style.height = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 56) + "px"; };
+  addEventListener("resize", fit);
   $("a-setbtn").onclick = () => { const o = $("a-set").hidden; $("a-set").hidden = !o; $("a-setbtn").setAttribute("aria-expanded", String(o)); };
   $("a-dims").onchange = () => {
     const on = [...$("a-dims").querySelectorAll("input:checked")].map((i) => i.value);
