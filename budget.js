@@ -62,6 +62,7 @@ function filtersOf(s, g = {}) {
   if (g.acct) f.account = g.acct;
   if (g.pop) f.pop_band = g.pop;
   if (s.gov && s.gov.length) f.governments = s.gov;
+  if (s.upto != null) f.upto_supp = s.upto; // 차수: n차 추경까지
   if (s.fld) f.field = s.fld;
   if (s.sect) f.sector = s.sect;
   if (s.stat) f.stat_item = s.stat;
@@ -180,7 +181,7 @@ else (() => {
       sel: [...new Set(ids)].slice(0, B_PICK), sort: p.get("b_sort") || (p.get("b_tmode") === "meaning" && p.get("b_text") ? "rel" : "fin"), page: Math.max(0, (+p.get("b_page") || 1) - 1), view: p.get("b_view") === "pivot" ? "pivot" : "list",
       row: B_DIMS.some((d) => d[0] === p.get("b_row")) ? p.get("b_row") : "government",
       col: p.get("b_col") === "-" ? "" : B_DIMS.some((d) => d[0] === p.get("b_col")) ? p.get("b_col") : "stat_group",
-      vals: (p.get("b_vals") || "final").split(",").filter((v) => B_VALS.some((x) => x[0] === v)).slice(0, 4), onlySel: p.get("b_only") === "1" };
+      vals: (p.get("b_vals") || "final").split(",").filter((v) => B_VALS.some((x) => x[0] === v)).slice(0, 4), onlySel: p.get("b_only") === "1", upto: /^\d$/.test(p.get("b_upto") || "") ? +p.get("b_upto") : null };
   }
 
   let initP = null;
@@ -240,8 +241,8 @@ else (() => {
   }
 
   async function render() {
-    const on = route() === "budget";
-    $("layout").classList.toggle("wide", on || route() === "analysis"); // 예산서 분석 탭도 표가 넓다
+    const on = route() === "book" && bkMode() === "search";
+    $("layout").classList.toggle("wide", route() === "book"); // 예산서 조회는 표가 넓다
     const fb = document.querySelector(".filters"); // 위쪽 공통 조건을 이 탭에서는 '조건 더 보기' 안으로
     if (on) $("bq-global").append(fb); else if (fb.parentElement.id === "bq-global") $("layout").before(fb);
     if (!on) return;
@@ -316,7 +317,7 @@ else (() => {
 
   // ── 하단 막대 · 비교 · AI ──
   function renderBar(s) {
-    $("b-bar").hidden = !s.sel.length || route() !== "budget";
+    $("b-bar").hidden = !s.sel.length || !(route() === "book" && bkMode() === "search");
     $("b-count").textContent = `${s.sel.length}/${B_PICK}건 선택` + (capped ? ` · 최대 ${B_PICK}건` : "");
     capped = false;
   }
@@ -327,8 +328,6 @@ else (() => {
   }
   async function renderCompare(s) {
     $("b-compare").hidden = !showCmp || !s.sel.length;
-    $("b-ai").hidden = !showAi || !s.sel.length;
-    if (showAi) $("b-ai-scope").textContent = `체크한 ${s.sel.length}건만 근거로 답합니다`;
     if (!showCmp || !s.sel.length) return;
     $("b-cmp-body").innerHTML = "불러오는 중…";
     let d;
@@ -354,24 +353,6 @@ else (() => {
       : '<p class="m">체크한 사업끼리 단위가 같은 단가 식이 없습니다.</p>';
     $("b-cmp-body").innerHTML = `<h3>요약</h3><div class="scroll">${sum}</div><h3>통계목별</h3><div class="scroll">${stat}</div><h3>산출근거 (본예산)</h3>${calc}<h3>같은 단위 단가</h3><div class="scroll">${unit}</div>`;
   }
-  async function askAi(q) {
-    const s = state();
-    if (q.trim().length < 2) return;
-    const box = document.createElement("div");
-    box.className = "ai-a";
-    box.innerHTML = `<p class="q">${esc(q)}</p><p class="m">답변 작성 중… (10~30초)</p>`;
-    $("b-ai-out").prepend(box);
-    try {
-      const r = await post("/api/ask", { ids: s.sel, question: q, history }, 200000);
-      history = [...history, { q, a: r.answer }].slice(-3);
-      box.innerHTML = `<p class="q">${esc(q)}</p><div class="a">${esc(r.answer).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</div>` +
-        (r.unverified.length ? `<p class="w">근거 자료에서 찾지 못한 금액: ${r.unverified.map(esc).join(", ")} (확인 필요)</p>` : "") +
-        `<p class="m">근거: ${r.sources.map((x) => `<a href="#" data-b="${N(x.biz_id)}">${esc(x.n)} ${esc(x.label)}</a>`).join(" · ")}</p>
-        <button type="button" class="chip" data-copy>답변 복사</button>`;
-      box.querySelector("[data-copy]").onclick = () => navigator.clipboard.writeText(`${q}\n\n${r.answer}\n\n근거: ${r.sources.map((x) => `${x.n} ${x.label}`).join(", ")}\n※ AI 답변은 틀릴 수 있습니다.`);
-    } catch (e) { box.innerHTML = `<p class="q">${esc(q)}</p><p class="w">${esc(e.message)}</p>`; }
-  }
-
   // ── 비정형 분석 ──
   async function renderPivot(s, f) {
     const pf = { ...f, ...nodeFilters(s.node), ...(s.onlySel && s.sel.length ? { biz_ids: s.sel } : {}) };
@@ -445,18 +426,14 @@ else (() => {
     }
   };
   $("bs-csv").onclick = () => { if (!sorted.ids.length) return; downloadCsv("예산서목록.csv", listCsv(B, sorted.ids)); if (sorted.ids.length > B_CSV_MAX) msg(`목록 CSV 는 지금 정렬 순서로 앞 ${B_CSV_MAX.toLocaleString()}건만 담았습니다.`); };
-  $("b-clear").onclick = () => { showCmp = showAi = false; setSel([]); };
+  $("b-clear").onclick = () => { showCmp = false; setSel([]); };
   $("b-cmp-open").onclick = () => { showCmp = true; renderCompare(state()); $("b-compare").scrollIntoView({ behavior: "smooth" }); };
-  $("b-ai-open").onclick = () => { showAi = true; renderCompare(state()); $("b-ai").scrollIntoView({ behavior: "smooth" }); $("b-ai-q").focus(); };
   $("b-cmp-close").onclick = () => { showCmp = false; $("b-compare").hidden = true; };
   $("b-cmp-print").onclick = () => window.print();
   const dl = async (name, fn) => { try { downloadCsv(name, fn(await getCmp(state()))); } catch (e) { msg(e.message); } };
   $("b-csv-sum").onclick = () => dl("체크한예산서_요약.csv", summaryCsv);
   $("b-csv-lines").onclick = () => dl("체크한예산서_산출근거.csv", linesCsv);
   $("b-cmp-body").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) { e.preventDefault(); openBiz(+b.dataset.b); } };
-  $("b-ai-form").onsubmit = (e) => { e.preventDefault(); const q = $("b-ai-q").value; $("b-ai-q").value = ""; askAi(q); };
-  $("b-ai-ex").onclick = (e) => { const q = e.target.dataset.q; if (q) askAi(q); };
-  $("b-ai-out").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) { e.preventDefault(); openBiz(+b.dataset.b); } };
   const pset = () => setParams({ b_row: $("bp-row").value, b_col: $("bp-col").value, b_vals: [...document.querySelectorAll("#bp-vals input:checked")].map((c) => c.value).join(",") || "final", b_only: $("bp-only").checked ? "1" : "" });
   ["bp-row", "bp-col", "bp-only"].forEach((id) => ($(id).onchange = pset));
   $("bp-vals").onchange = pset;

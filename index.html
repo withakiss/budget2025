@@ -170,9 +170,10 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #a-dlg { border: 1px solid var(--line); border-radius: 8px; padding: 16px; width: min(420px, 92vw); } #a-dlg h3 { margin: 0 0 10px; font-size: 15px; }
 #a-dbody .list { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 6px; margin: 8px 0; font-size: 13px; } #a-dbody .list label { display: block; }
 #a-dbody input[type=search], #a-dbody input[type=number], #a-dbody select { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; }
-@media (max-width: 900px) { .bwrap { grid-template-columns: 1fr; } #b-treebox { position: static; max-height: 50vh; } #b-bar { padding: 8px 16px; } }
+@media (max-width: 900px) { .bwrap { grid-template-columns: minmax(0, 1fr); } #b-treebox { position: static; max-height: 50vh; } #b-bar { padding: 8px 16px; } }
 @media print { body * { visibility: hidden; } #b-compare, #b-compare * { visibility: visible; } #b-compare { position: absolute; left: 0; top: 0; width: 100%; margin: 0; border: 0; } #b-compare .noprint { display: none; } }
 #p-list li { position: relative; padding-left: 32px; } #p-list .pick { position: absolute; left: 10px; top: 10px; }
+.booktop { margin-bottom: 12px; } .booktop h2 { margin: 0 0 8px; } #bk-tabs .chip.on { background: var(--ink); color: #fff; } .booktop label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -282,7 +283,14 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <h3 style="font-size:14px;font-weight:500;margin:4px 0 8px">공시항목 편성현황</h3>
     <div class="scroll"><table id="s-items"></table></div>
   </section>
-  <section data-tab="explore" class="card" hidden>
+  <section data-tab="book" hidden>
+  <div class="card booktop">
+    <h2>예산서 조회</h2>
+    <div class="row"><span class="chips" id="bk-tabs" role="tablist"><button type="button" class="chip" data-v="list">예산서</button><button type="button" class="chip" data-v="search">검색</button><button type="button" class="chip" data-v="analysis">분석</button></span>
+      <label>차수 <select id="bk-upto" aria-label="차수"><option value="">최종</option><option value="0">본예산</option><option value="1">1차 추경까지</option><option value="2">2차 추경까지</option><option value="3">3차 추경까지</option><option value="4">4차 추경까지</option><option value="5">5차 추경까지</option><option value="6">6차 추경까지</option></select></label>
+      <button type="button" class="btn" id="bk-xlsx">합본 예산서 다운로드(xlsx)</button><span class="m" id="bk-msg" role="status"></span></div>
+  </div>
+  <section data-bk="list" class="card">
     <h2>탐색기</h2>
     <div class="tools">
       <label>자치단체<select id="e-gov"><option value="">전체</option></select></label>
@@ -293,7 +301,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
     <div class="chartbox" style="height:200px"><canvas id="e-chart" role="img" aria-label="현재 단계 하위 항목 최종예산 상위 20 막대그래프. 정확한 값은 아래 표에 있습니다."></canvas></div>
     <div class="scroll"><table id="e-table"></table></div>
   </section>
-  <section data-tab="budget" class="card bsec" hidden>
+  <section data-bk="search" class="card bsec">
     <h2>예산서 검색</h2>
     <form id="bq" role="search" aria-label="예산서 검색 조건">
       <div class="main">
@@ -343,19 +351,12 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
           <div class="row"><h2>체크한 예산서 비교</h2><span style="flex:1"></span><button type="button" class="chip noprint" id="b-cmp-print">인쇄 · PDF</button><button type="button" class="chip noprint" id="b-cmp-close">닫기</button></div>
           <div id="b-cmp-body"></div>
         </div>
-        <div id="b-ai" class="bpanel" hidden>
-          <h2>AI에게 묻기</h2><p class="m" id="b-ai-scope"></p>
-          <div class="chips" id="b-ai-ex"><button type="button" class="chip" data-q="체크한 사업들의 비용 구조(통계목) 차이를 비교해 줘">비용 구조 차이</button><button type="button" class="chip" data-q="산출근거에서 단가가 높은 항목을 사업별로 알려 줘">단가가 높은 항목</button><button type="button" class="chip" data-q="다른 사업과 비교해 줄일 만한 항목이 있는지 근거와 함께 알려 줘">줄일 만한 항목</button><button type="button" class="chip" data-q="각 사업의 재원 구성을 비교해 줘">재원 구성</button></div>
-          <form id="b-ai-form"><input id="b-ai-q" maxlength="500" placeholder="체크한 예산서에 대해 물어보세요" aria-label="AI 질문"><button type="submit" class="btn">보내기</button></form>
-          <p class="w">AI 답변은 틀릴 수 있습니다.</p>
-          <div id="b-ai-out"></div>
-        </div>
       </div>
     </div>
-    <div id="b-bar" hidden><span id="b-count"></span><button type="button" class="btn go" id="b-cmp-open">비교</button><button type="button" class="btn go" id="b-ai-open">AI에게 묻기</button>
+    <div id="b-bar" hidden><span id="b-count"></span><button type="button" class="btn go" id="b-cmp-open">비교</button>
       <button type="button" class="btn" id="b-csv-sum">요약 CSV</button><button type="button" class="btn" id="b-csv-lines">산출근거 CSV</button><button type="button" class="btn" id="b-clear">선택 해제</button></div>
   </section>
-  <section data-tab="analysis" class="card asec" hidden>
+  <section data-bk="analysis" class="card asec">
     <h2>예산서 분석</h2>
     <form id="aq" role="search" aria-label="예산서 분석 조건">
       <div class="cbar" id="aq-bar"></div>
@@ -387,6 +388,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
         <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="a-dclear">초기화</button><button type="submit" class="btn go" value="ok">확인</button><button type="submit" class="btn" value="cancel">닫기</button></div>
       </form>
     </dialog>
+  </section>
   </section>
   <section data-tab="bench" class="card" hidden>
     <h2>벤치마킹</h2>

@@ -37,7 +37,7 @@ else (() => {
   const st = () => { const p = params(); return { gov: p.get("e_gov") || "", fld: p.get("e_fld") || "", sect: p.get("e_sect") || "", pbiz: p.get("e_pbiz") || "", ubiz: p.get("e_ubiz") || "" }; };
 
   async function render() {
-    if (route() !== "explore") return;
+    if (route() !== "book" || bkMode() !== "list") return;
     if (!B) {
       $("e-total").textContent = "세부사업 표 받는 중…";
       B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());

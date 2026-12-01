@@ -33,6 +33,7 @@ function aliasHash(hash) {
   return "#" + to[0] + (p.toString() ? "?" + p : "");
 }
 const route = () => (location.hash.slice(1).split("?")[0] || "home");
+const bkMode = () => { const m = params().get("bk"); return ["list", "search", "analysis"].includes(m) ? m : "list"; }; // 예산서 조회 방식
 const params = () => new URLSearchParams(location.hash.split("?")[1] || "");
 function setParams(obj) { // 주어진 값만 바꾸고 나머지는 둔다
   const p = params();
@@ -99,6 +100,8 @@ function render() {
   const r = route();
   document.querySelectorAll("header a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
+  document.querySelectorAll("[data-bk]").forEach((el) => (el.hidden = el.dataset.bk !== bkMode()));
+  document.querySelectorAll("#bk-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === bkMode()));
   const more = $("home-more").open;
   document.querySelector(".filters").hidden = !(r === "home" && more); // 공통 조건은 홈 차트에서만 쓴다
   const s = readState();

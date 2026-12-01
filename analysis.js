@@ -128,10 +128,10 @@ else (() => {
       unit: [1000, 1000000].includes(+p.get("a_unit")) ? +p.get("a_unit") : 1, dims: dims.length ? dims : ["gov"],
       col: p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
       f: jsn(p.get("a_f"), { dims: {}, amt: { conds: [], join: "and" } }), sort: TITLE[sp[0]] || sp[0] === "amt" ? { key: sp[0], dir: sp[1] === "-1" ? -1 : 1 } : null,
-      page: Math.max(0, (+p.get("a_page") || 1) - 1) };
+      page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: /^\d$/.test(p.get("b_upto") || "") ? +p.get("b_upto") : null };
   }
   const filtersOf = (s) => ({ ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
-    ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}) });
+    ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}), ...(s.upto != null ? { upto_supp: s.upto } : {}) });
   const fmt = (v, s) => (v ? Math.round(v / s.unit).toLocaleString("ko-KR") : v === 0 ? "0" : "");
 
   async function load() {
@@ -154,7 +154,7 @@ else (() => {
   }
 
   async function render() {
-    if (route() !== "analysis") return;
+    if (route() !== "book" || bkMode() !== "analysis") return;
     $("layout").classList.add("wide"); // 표가 넓어 사례 검색 칸은 접는다(예산서 검색과 같음)
     try { await init(); } catch (e) { $("a-head").textContent = "자료를 불러오지 못했습니다."; return; }
     const s = state(), f = filtersOf(s), key = JSON.stringify(f), my = ++token;
@@ -171,7 +171,7 @@ else (() => {
     const rows = sortRows(filterRows(built.rows, s.f), s.dims, s.sort), cols = colValues(rows), disp = withSubtotals(rows, s.dims);
     window._ana = { rows, cols, dims: s.dims };
     const pages = Math.max(1, Math.ceil((disp.length - 1) / PAGE)), page = Math.min(s.page, pages - 1);
-    $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}줄 · 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? ` · 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
+    $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}행, 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? `, 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
     drawTable(s, [disp[0], ...disp.slice(1 + page * PAGE, 1 + (page + 1) * PAGE)], cols);
     requestAnimationFrame(fit); // 표를 그린 뒤 높이를 잰다
     $("a-pager").innerHTML = pages > 1 ? `<button type="button" class="btn" data-p="${page}" ${page ? "" : "disabled"} aria-label="이전 쪽">‹</button> ${page + 1} / ${pages} <button type="button" class="btn" data-p="${page + 2}" ${page + 1 < pages ? "" : "disabled"} aria-label="다음 쪽">›</button>` : "";
@@ -326,7 +326,7 @@ else (() => {
   $("aq-unit").onchange = () => setParams({ a_unit: $("aq-unit").value === "1" ? "" : $("aq-unit").value });
   // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
   const fit = () => {
-    const w = $("a-wrap"); if (route() !== "analysis" || !w.offsetParent) return;
+    const w = $("a-wrap"); if (route() !== "book" || bkMode() !== "analysis" || !w.offsetParent) return;
     const h = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 64); // 카드 안쪽 16 + main 아래 48
     w.style.height = h + "px";
     const over = document.documentElement.scrollHeight - innerHeight; // 아래 여백 등으로 페이지가 아직 넘치면 그만큼 줄인다

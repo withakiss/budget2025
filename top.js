@@ -92,6 +92,25 @@ else (() => {
     go(b.dataset.task, { text: b.dataset.q || "", upto: b.dataset.upto || "" });
   });
 
+  // 예산서 조회 상단: 조회 방식, 차수, 합본 예산서 다운로드
+  const bookGov = () => { const p = params(); return ((p.get("a_gov") || p.get("b_gov") || p.get("e_gov") || "").split(",").filter((c) => /^\d{7}$/.test(c)))[0] || ""; };
+  $("bk-tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setParams({ bk: b.dataset.v }); });
+  $("bk-upto").addEventListener("change", () => setParams({ b_upto: $("bk-upto").value }));
+  $("bk-xlsx").addEventListener("click", () => {
+    const code = bookGov();
+    if (!code) { $("bk-msg").textContent = "자치단체를 1개 선택한 뒤 다운로드하세요."; return; }
+    const u = $("bk-upto").value;
+    $("bk-msg").textContent = "파일을 만드는 중입니다(10초 내외).";
+    location.href = `${API}/api/book.xlsx?code=${code}${u !== "" ? "&upto=" + u : ""}`;
+  });
+  const bookSync = () => {
+    if (route() !== "book") return;
+    const u = params().get("b_upto") || "";
+    $("bk-upto").value = u;
+    $("bk-msg").textContent = u !== "" && bkMode() === "list" ? "예산서 목록은 최종 기준입니다. 차수는 검색, 분석, 다운로드에 적용됩니다." : "";
+  };
+  window.addEventListener("hashchange", bookSync); bookSync();
+
   // 화면에서 쓴 검색어를 상단 검색창에 유지
   const sync = () => { const p = params(); const v = p.get("h_q") || p.get("c_q") || p.get("u_q") || p.get("t_q") || p.get("b_text"); if (v && document.activeElement !== q) q.value = v; };
   window.addEventListener("hashchange", sync); sync();
