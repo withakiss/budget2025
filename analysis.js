@@ -111,6 +111,13 @@ else (() => {
 
   const CONDS = [["region", "지역"], ["dept", "부서"], ["acct", "회계"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"],
     ["biz", "세부사업"], ["dgr", "차수"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거"]];
+  // 조회 조건 칸 배치(정책도움e 순서를 따름). sel 은 기본 선택 상자, 나머지는 누르면 '전체 목록 / 선택된 목록' 팝업
+  const FIELDS = [["region", "지역명"], ["dept", "부서"], ["acct", "회계구분"], ["unit", "단위", "sel"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"],
+    ["biz", "세부사업"], ["dgr", "차수"], ["aid", "자체·보조구분", "sel"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거내용"]];
+  // 팝업 목록은 지역, 자체·보조, 그리고 같은 계열의 위 단계 조건만 반영한다. 아래 단계 조건에 묶이면 위 조건을 바꿀 수 없다.
+  const UP = { pbiz: ["dept", "fld", "sect"], ubiz: ["dept", "fld", "sect", "pbiz"], biz: ["dept", "fld", "sect", "pbiz", "ubiz"], sect: ["fld"], stmk: ["pyeon"],
+    text: ["dept", "acct", "fld", "sect", "pbiz", "ubiz", "biz", "dgr", "pyeon", "stmk"] };
+  let draft = null, draftKey = "";
   const PICK_MAX = 100, CTITLE = Object.fromEntries(CONDS), pname = (d, v) => (d === "pyeon" ? `${v} ${PYEON[v] || ""}`.trim() : v || "(없음)");
   const govName = (c) => { const l = B && B.lafs.find((x) => x[0] === c); return l ? `${l[1]} ${l[2]}` : c; };
 
@@ -128,7 +135,7 @@ else (() => {
       unit: [1000, 1000000].includes(+p.get("a_unit")) ? +p.get("a_unit") : 1, dims: dims.length ? dims : ["gov"],
       col: p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
       f: jsn(p.get("a_f"), { dims: {}, amt: { conds: [], join: "and" } }), sort: TITLE[sp[0]] || sp[0] === "amt" ? { key: sp[0], dir: sp[1] === "-1" ? -1 : 1 } : null,
-      page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: /^\d$/.test(p.get("b_upto") || "") ? +p.get("b_upto") : null };
+      page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: null };
   }
   const filtersOf = (s) => ({ ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
     ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}), ...(s.upto != null ? { upto_supp: s.upto } : {}) });
@@ -136,20 +143,30 @@ else (() => {
 
   async function load() {
     B = window.BIZ || (window.BIZ = await (await fetch("data/biz.json")).json());
-    $("aq-bar").innerHTML = CONDS.map(([k, t]) => `<button type="button" data-c="${k}" aria-haspopup="dialog">${t}</button>`).join("");
+    $("aq-grid").innerHTML = FIELDS.map(([k, t, sel]) => `<label>${t}` + (k === "unit" ? '<select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select>'
+      : sel ? '<select id="aq-aid"><option value="">전체</option><option>자체</option><option>보조</option></select>' : `<button type="button" class="fsel" data-c="${k}" aria-haspopup="dialog"></button>`) + "</label>").join("");
     $("a-col").innerHTML = A_COLS.map(([k, t]) => `<option value="${k || "-"}">${t}</option>`).join("");
     $("a-dims").innerHTML = A_DIMS.map(([k, t]) => `<label><input type="checkbox" value="${k}">${t}</label>`).join("");
   }
   let initP = null;
   const init = () => initP || (initP = load().catch((e) => { initP = null; throw e; }));
 
+  const draftOf = (s) => ({ gov: [...s.gov], uppers: [...s.uppers], all: s.all, pick: JSON.parse(JSON.stringify(s.pick)), aid: s.aid });
+  const more = (t, n) => (n > 1 ? `${t} 외 ${n - 1}` : t);
+  function fieldText(d, k) {
+    if (k === "region") return d.all ? "전국" : more(d.uppers.length ? `${d.uppers[0]} 전체` : d.gov.length ? govName(d.gov[0]) : "선택", d.uppers.length + d.gov.length);
+    const v = d.pick[k] || [];
+    return v.length ? more(pname(k, v[0]), v.length) : "전체";
+  }
+  function drawFields() {
+    $("aq-grid").querySelectorAll(".fsel").forEach((b) => { const k = b.dataset.c, t = fieldText(draft, k); b.textContent = t; b.title = t; b.classList.toggle("on", k === "region" || !!(draft.pick[k] || []).length); });
+    $("aq-aid").value = draft.aid;
+  }
   function fillForm(s) {
-    const n = (d) => (d === "region" ? (s.all ? 1 : s.gov.length + s.uppers.length) : (s.pick[d] || []).length);
-    $("aq-bar").querySelectorAll("button").forEach((b) => { const k = n(b.dataset.c); b.classList.toggle("on", k > 0); b.textContent = CTITLE[b.dataset.c] + (k ? ` ${k}` : ""); });
-    const chip = (t, attr) => `<button type="button" class="chip" ${attr} aria-label="${esc(t)} 빼기">${esc(t)} ×</button>`;
-    $("aq-chips").innerHTML = [...(s.all ? [chip("전국", 'data-r="all"')] : []), ...s.uppers.map((u) => chip(`${u} 전체`, `data-r="u:${esc(u)}"`)), ...s.gov.map((c) => chip(govName(c), `data-r="${c}"`)),
-      ...Object.entries(s.pick).map(([d, v]) => chip(`${CTITLE[d]}: ${pname(d, v[0])}${v.length > 1 ? ` 외 ${v.length - 1}` : ""}`, `data-c="${d}"`))].join("");
-    $("aq-aid").value = s.aid; $("aq-unit").value = String(s.unit); $("a-col").value = s.col || "-";
+    const k = JSON.stringify(draftOf(s));
+    if (k !== draftKey) { draftKey = k; draft = draftOf(s); } // 적용된 조건이 바뀌었을 때만 칸을 다시 채운다(정렬, 쪽 이동은 고치던 칸 유지)
+    drawFields();
+    $("aq-unit").value = String(s.unit); $("a-col").value = s.col || "-";
     $("a-dims").querySelectorAll("input").forEach((i) => (i.checked = s.dims.includes(i.value)));
   }
 
@@ -244,7 +261,7 @@ else (() => {
   // 조건 팝업: 왼쪽 전체 목록(찾기·체크), 오른쪽 고른 목록. 목록은 지금 지역·다른 조건 안의 값(금액 큰 순 500개)
   let pk = null, pyeonAll = null;
   async function openPick(dim) {
-    const s = state(), sel = new Map();
+    const s = draft, sel = new Map();
     if (dim === "region") { if (s.all) sel.set("all", "전국"); s.uppers.forEach((u) => sel.set("u:" + u, `${u} 전체`)); s.gov.forEach((c) => sel.set(c, govName(c))); }
     else (s.pick[dim] || []).forEach((v) => sel.set(v, pname(dim, v)));
     pk = { dim, sel, items: [], more: false, tok: 0 };
@@ -261,7 +278,8 @@ else (() => {
     } else {
       $("a-pl").innerHTML = '<div class="m">불러오는 중…</div>';
       try {
-        const s = state(), body = { dim, filters: filtersOf(s), q: dim === "pyeon" ? "" : q };
+        const up = Object.fromEntries((UP[dim] || []).filter((k) => draft.pick[k]).map((k) => [k, draft.pick[k]]));
+        const body = { dim, filters: filtersOf({ ...draft, pick: up, upto: null }), q: dim === "pyeon" ? "" : q };
         const r = dim === "pyeon" && pyeonAll && pyeonAll.key === JSON.stringify(body) ? pyeonAll.r : await post("/api/values", body, 30000);
         if (dim === "pyeon") pyeonAll = { key: JSON.stringify(body), r };
         if (r.error) throw new Error(r.error);
@@ -302,28 +320,27 @@ else (() => {
   $("a-pq").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
   $("a-pclear").onclick = () => { pk.sel.clear(); drawSel(); $("a-pl").querySelectorAll("input").forEach((x) => (x.checked = false)); };
   function applyPick() {
-    const s = state(), keys = [...pk.sel.keys()];
+    const keys = [...pk.sel.keys()];
     if (pk.dim === "region") {
-      const all = keys.includes("all"), ups = keys.filter((k) => k.startsWith("u:")).map((k) => k.slice(2)), gov = keys.filter((k) => /^\d{7}$/.test(k));
-      setParams({ a_all: all ? "1" : "", a_upper: all ? "" : ups.join(","), a_gov: all ? "" : gov.join(",") || (ups.length ? "" : "-"), a_f: "", a_page: "" });
-    } else {
-      const p = { ...s.pick };
-      if (keys.length) p[pk.dim] = keys; else delete p[pk.dim];
-      setParams({ a_p: Object.keys(p).length ? JSON.stringify(p) : "", a_f: "", a_page: "" });
-    }
+      draft.all = keys.includes("all");
+      draft.uppers = draft.all ? [] : keys.filter((k) => k.startsWith("u:")).map((k) => k.slice(2));
+      draft.gov = draft.all ? [] : keys.filter((k) => /^\d{7}$/.test(k));
+    } else if (keys.length) draft.pick[pk.dim] = keys; else delete draft.pick[pk.dim];
+    drawFields();
+  }
+  function apply(d) {
+    const none = !d.all && !d.uppers.length && !d.gov.length;
+    setParams({ a_all: d.all ? "1" : "", a_upper: d.uppers.join(","), a_gov: d.gov.join(",") || (d.all || d.uppers.length ? "" : none ? "-" : ""),
+      a_p: Object.keys(d.pick).length ? JSON.stringify(d.pick) : "", a_aid: d.aid, a_f: "", a_page: "" });
   }
   $("a-pick").addEventListener("close", () => { if ($("a-pick").returnValue === "ok") applyPick(); $("a-pick").returnValue = ""; });
-  $("aq-bar").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) openPick(b.dataset.c); };
-  $("aq-chips").onclick = (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    const s = state();
-    if (b.dataset.c) { const p = { ...s.pick }; delete p[b.dataset.c]; setParams({ a_p: Object.keys(p).length ? JSON.stringify(p) : "", a_f: "", a_page: "" }); return; }
-    const r = b.dataset.r, ups = s.uppers.filter((u) => "u:" + u !== r), gov = s.gov.filter((c) => c !== r);
-    setParams({ a_all: "", a_upper: ups.join(","), a_gov: gov.join(",") || (ups.length ? "" : "-"), a_f: "", a_page: "" });
+  $("aq-grid").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) openPick(b.dataset.c); };
+  $("aq-grid").onchange = (e) => {
+    if (e.target.id === "aq-aid") draft.aid = e.target.value;
+    if (e.target.id === "aq-unit") setParams({ a_unit: e.target.value === "1" ? "" : e.target.value }); // 단위는 표시만 바꾸므로 바로 적용
   };
-  $("aq").onsubmit = (e) => e.preventDefault();
-  $("aq-aid").onchange = () => setParams({ a_aid: $("aq-aid").value, a_f: "", a_page: "" });
-  $("aq-unit").onchange = () => setParams({ a_unit: $("aq-unit").value === "1" ? "" : $("aq-unit").value });
+  $("aq").onsubmit = (e) => { e.preventDefault(); apply(draft); };
+  $("aq-reset").onclick = () => apply({ gov: [DEF_GOV], uppers: [], all: false, pick: {}, aid: "" });
   // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
   const fit = () => {
     const w = $("a-wrap"); if (route() !== "book" || bkMode() !== "analysis" || !w.offsetParent) return;

@@ -34,28 +34,20 @@ else (() => {
   const sug = $("q-sug"), q = $("q");
   const hide = () => (sug.hidden = true);
   const go = (task, opt) => { hide(); location.hash = taskHash(task, opt); };
-  const note = (html) => { $("q-note").hidden = !html; $("q-note").innerHTML = html || ""; };
+  let noteAt = "";
+  const note = (html) => { $("q-note").hidden = !html; $("q-note").innerHTML = html || ""; noteAt = ""; };
+  window.addEventListener("hashchange", () => { if (!noteAt) noteAt = location.hash; else if (location.hash !== noteAt) note(""); });
 
-  function suggest() {
-    const v = q.value.trim();
-    if (!v || !govs) return hide();
-    const r = routeQuery(v, govs, terms);
-    if (r.choices) {
-      sug.innerHTML = r.choices.map(([c, n]) => `<button type="button" data-t="book" data-g="${c}">${esc(n)} 예산서 조회<span class="k">예산서 조회</span></button>`).join("");
-    } else {
-      const order = [r.task, ...["howothers", "cases", "unit"].filter((t) => t !== r.task)].slice(0, 3);
-      if (r.gov.length && !order.includes("book")) order.push("book");
-      const label = (t) => (t === "book" && !r.text ? "예산서 조회" : `'${r.text || v}' ${TASKS[t]}`);
-      sug.innerHTML = order.map((t, i) => `<button type="button" data-t="${t}"${i ? "" : ' class="on"'}>${esc(label(t))}<span class="k">${TASKS[t]}</span></button>`).join("") +
-        `<hr><button type="button" data-t="all">'${esc(v)}' 전체 사업 검색<span class="k">예산서 조회</span></button>`;
-    }
+  function suggest() {  // 이름이 같은 자치단체가 여럿일 때만: 어느 곳인지 고르는 목록
+    const r = routeQuery(q.value.trim(), govs, terms);
+    if (!r.choices) return hide();
+    sug.innerHTML = r.choices.map(([c, n]) => `<button type="button" data-g="${c}">${esc(n)} 예산서 조회</button>`).join("");
     sug.hidden = false;
-    sug.dataset.r = JSON.stringify(r);
   }
 
-  q.addEventListener("input", () => { load().then(suggest); });
-  q.addEventListener("focus", () => { load().then(suggest); });
+  q.addEventListener("input", hide);
   q.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;  // 한글 조합 중 키는 무시(조합이 끝나며 글자가 한 번 더 들어가는 것 방지)
     if (e.key === "Escape") hide();
     if (e.key === "ArrowDown" && !sug.hidden) { e.preventDefault(); sug.querySelector("button")?.focus(); }
   });
@@ -66,11 +58,7 @@ else (() => {
     if (e.key === "Escape") { hide(); q.focus(); }
   });
   sug.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    const r = JSON.parse(sug.dataset.r || "{}");
-    if (b.dataset.g) return go("book", { gov: [b.dataset.g] });
-    if (b.dataset.t === "all") return go("book", { text: q.value.trim() });
-    go(b.dataset.t, { text: r.text, gov: r.gov || [] });
+    const b = e.target.closest("button[data-g]"); if (b) go("book", { gov: [b.dataset.g] });
   });
   document.addEventListener("click", (e) => { if (!e.target.closest("#q-form")) hide(); });
 

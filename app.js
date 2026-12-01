@@ -100,6 +100,8 @@ function render() {
   const r = route();
   document.querySelectorAll("header a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r && (!a.dataset.mode || a.dataset.mode.split(",").includes(bkMode()))));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
+  $("q-form").hidden = r !== "home";  // 상단 검색창은 홈에서만. 업무 화면은 그 화면의 조건 칸 하나만 둔다
+  document.querySelector(".booktop").hidden = bkMode() === "analysis";  // 예산서 분석은 자기 조회 조건만 쓴다
   document.querySelectorAll("[data-bk]").forEach((el) => (el.hidden = el.dataset.bk !== bkMode()));
   document.querySelectorAll("#bk-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === bkMode()));
   const more = $("home-more").open;

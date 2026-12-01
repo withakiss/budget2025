@@ -145,8 +145,15 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 .w { color: var(--neg); font-size: 13px; }
 .asec .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; font-size: 13px; } .asec .arow .m { flex: 1 1 200px; font-size: 14px; color: var(--ink); }
 #a-set { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; } #a-dims label { display: inline-flex; gap: 3px; align-items: center; margin-right: 8px; }
-#aq-bar { display: flex; flex-wrap: wrap; gap: 6px; } #aq-bar button { font: inherit; font-size: 14px; padding: 7px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; cursor: pointer; }
-#aq-bar button.on { border-color: var(--blue-d); color: var(--blue-d); background: var(--soft); font-weight: 500; } #aq-chips { margin: 8px 0 0; }
+/* 예산서 분석 조회 조건: 정책도움e 처럼 이름과 칸을 고정 배치, 조회 버튼으로 적용 */
+#aq { border: 1px solid rgba(0,0,0,.08); border-radius: 8px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.qgrid { flex: 1 1 760px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; }
+.qgrid label { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.qgrid .fsel, .qgrid select { font: inherit; font-size: 13px; color: var(--ink); height: 30px; padding: 0 8px; border: 1px solid rgba(0,0,0,.2); border-radius: 4px; background: #fff; text-align: left; cursor: pointer; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qgrid .fsel::after { content: "▾"; float: right; color: var(--muted); margin-left: 6px; } .qgrid .fsel.on { border-color: var(--ink); }
+.qbtn { display: flex; gap: 6px; } .qbtn .btn { height: 30px; border-radius: 4px; } .qbtn .go { background: #010120; color: #fff; border: 0; padding: 0 18px; }
+@media (max-width: 900px) { .qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .qgrid { grid-template-columns: 1fr; } }
 .asec .arow label { display: inline-flex; gap: 4px; align-items: center; } .asec .arow select { font: inherit; font-size: 13px; padding: 3px 6px; width: auto; min-width: 0; }
 #a-pick .go { background: var(--ink); color: #fff; border: 0; } #a-pick { border: 1px solid var(--line); border-radius: 8px; padding: 16px; width: min(760px, 94vw); } #a-pick h3 { margin: 0 0 10px; font-size: 15px; }
 #a-pick .pick2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #a-pick .ph { font-size: 13px; font-weight: 500; background: var(--th); padding: 6px 8px; border-radius: 4px; }
@@ -384,13 +391,11 @@ tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
   <section data-bk="analysis" class="card asec">
     <h2>예산서 분석</h2>
     <form id="aq" role="search" aria-label="예산서 분석 조건">
-      <div class="cbar" id="aq-bar"></div>
-      <div class="chips" id="aq-chips" aria-label="고른 조건(누르면 뺌)"></div>
+      <div class="qgrid" id="aq-grid"></div>
+      <div class="qbtn"><button type="button" class="btn" id="aq-reset">초기화</button><button type="submit" class="btn go">조회</button><button type="button" class="btn" id="a-csv">CSV</button></div>
     </form>
     <div class="row arow"><span class="m" id="a-head" role="status"></span><span id="a-pager"></span>
-      <label>자체·보조 <select id="aq-aid"><option value="">전체</option><option>자체</option><option>보조</option></select></label>
-      <label>단위 <select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label>
-      <button type="button" class="chip" id="a-setbtn" aria-expanded="false">항목 설정</button><button type="button" class="chip" id="a-csv">CSV</button></div>
+      <button type="button" class="btn" id="a-setbtn" aria-expanded="false">항목 설정</button></div>
     <div id="a-set" hidden>
       <div class="row">행 <span id="a-dims"></span></div>
       <div class="row"><label>열 <select id="a-col"></select></label><button type="button" class="chip" id="a-reset">필터·정렬 초기화</button></div>
