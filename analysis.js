@@ -10,7 +10,7 @@ const PYEON = { 101: "인건비", 201: "일반운영비", 202: "여비", 203: "�
   405: "자산취득비", 406: "기타자본이전", 407: "국외자본이전", 501: "융자금", 502: "출자금", 601: "차입금원금상환", 602: "예치금", 701: "기타회계등전출금",
   702: "기금전출금", 703: "교육비특별회계전출금", 704: "예탁금", 705: "예수금원리금상환", 706: "기타내부거래", 801: "예비비", 802: "반환금기타" };
 // res.biz: [번호, 광역, 자치단체, 코드, 부서, 정책사업, 단위사업, 세부사업, 분야, 부문] / res.lines: [biz 위치, 차수, 자체·보조, 통계목코드, 통계목, 재원, 회계, 산출근거, 금액]
-const A_GET = { upper: (b) => b[1], gov: (b) => b[2], dept: (b) => b[4] || "", acct: (b, l) => l[6], fld: (b) => b[8] || "", sect: (b) => b[9] || "",
+const A_GET = { upper: (b) => b[1], gov: (b) => `${b[1]} ${b[2]}`, // 본청·중구처럼 이름이 같은 곳이 많아 광역을 붙인다 dept: (b) => b[4] || "", acct: (b, l) => l[6], fld: (b) => b[8] || "", sect: (b) => b[9] || "",
   pbiz: (b) => b[5] || "", ubiz: (b) => b[6] || "", biz: (b) => b[7], dgr: (b, l) => l[1], aid: (b, l) => l[2] || "",
   pyeon: (b, l) => PYEON[l[3].slice(0, 3)] || l[3].slice(0, 3), stmk: (b, l) => l[4], text: (b, l) => l[7] || "" };
 const A_COL_GET = { fund: (l) => l[5], acct: (l) => l[6], aid: (l) => l[2] || "" };
@@ -159,12 +159,12 @@ else (() => {
     const s = state(), f = filtersOf(s), key = JSON.stringify(f), my = ++token;
     fillForm(s);
     if (got.key !== key) {
-      $("a-head").textContent = "불러오는 중…"; $("a-table").innerHTML = ""; $("a-pager").innerHTML = "";
+      $("a-head").textContent = "불러오는 중…"; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; window._ana = null;
       try { got = { key, res: await post("/api/lines", { filters: f }), err: "" }; } catch (e) { got = { key, res: null, err: e.message }; }
       if (my !== token) return;
       if (got.res && got.res.error) got = { key, res: null, err: got.res.error };
     }
-    if (got.err) { $("a-head").textContent = got.err; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; return; }
+    if (got.err) { window._ana = null; $("a-head").textContent = got.err; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; return; }
     const bk = key + "|" + s.dims + "|" + s.col;
     if (built.key !== bk) built = { key: bk, rows: buildRows(got.res, s.dims, s.col) };
     const rows = sortRows(filterRows(built.rows, s.f), s.dims, s.sort), cols = colValues(rows), disp = withSubtotals(rows, s.dims);
@@ -207,7 +207,7 @@ else (() => {
     if (k === "amt") {
       const a = s.f.amt || {}, c = (a.conds || []).concat([{}, {}]).slice(0, 2);
       $("a-dlg-t").textContent = "예산합계 거르기";
-      body.innerHTML = c.map((x, i) => `<div class="row"><select data-op="${i}" aria-label="조건 ${i + 1}">${OPS.map(([v, t]) => `<option value="${v}" ${x.op === v ? "selected" : ""}>${t}</option>`).join("")}</select><input type="number" data-v="${i}" value="${x.v ?? ""}" aria-label="금액(원) ${i + 1}" placeholder="금액(원)"></div>` +
+      body.innerHTML = c.map((x, i) => `<div class="row"><select data-op="${i}" aria-label="조건 ${i + 1}">${OPS.map(([v, t]) => `<option value="${v}" ${x.op === v ? "selected" : ""}>${t}</option>`).join("")}</select><input type="number" data-v="${i}" value="${esc(x.v ?? "")}" aria-label="금액(원) ${i + 1}" placeholder="금액(원)"></div>` +
         (i ? "" : `<div class="row"><label><input type="radio" name="aj" value="and" ${a.join !== "or" ? "checked" : ""}> 그리고</label><label><input type="radio" name="aj" value="or" ${a.join === "or" ? "checked" : ""}> 또는</label></div>`)).join("");
     } else {
       const cur = (s.f.dims || {})[k] || { op: "in", vals: [] }, sel = new Set(cur.vals);
