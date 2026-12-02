@@ -9,7 +9,10 @@ function scopeOf(hash, S) {
 // 비교표 행을 누르면: 전국이면 그 시도 개요, 시도면 그 자치단체 예산서 조회
 const rowHref = (scope, r) => (scope === "전국" ? "#overview?" + new URLSearchParams({ o_upper: r[0] }) : `#book?bk=list&a_gov=${r[1]}`);
 
-if (typeof module !== "undefined") module.exports = { scopeOf, rowHref };
+// 정책 테마를 누르면: 그 범위의 세부사업 조회, 세부사업명 조건은 테마 키워드(검색 문법: | 또는, - 빼기)
+const themeHref = (scope, kw) => "#book?" + new URLSearchParams({ bk: "list", ...(scope === "전국" ? { a_all: "1" } : { a_upper: scope }), a_l: JSON.stringify({ biz: kw }) });
+
+if (typeof module !== "undefined") module.exports = { scopeOf, rowHref, themeHref };
 else (() => {
   let S = null, loading = null, ch = {};
   const load = () => loading || (loading = fetch("data/summary.json").then((r) => r.json()).then((j) => (S = j)).catch((e) => { loading = null; throw e; }));
@@ -47,6 +50,12 @@ else (() => {
     hbar("o-field", s.fields.map((f) => `${f[0]} ${p1(f[1], k.fin)}`), [{ data: s.fields.map((f) => f[1]), backgroundColor: "#1D5F91" }]);
     hbar("o-fund", s.funds.map((f) => `${f[0]} ${p1(f[1], k.fin)}`), [{ data: s.funds.map((f) => f[1]), backgroundColor: "#1D5F91" }]);
     hbar("o-stat", s.stats.map((x) => `${x[1]} ${p1(x[2], k.fin)}`), [{ data: s.stats.map((x) => x[2]), backgroundColor: "#1D5F91" }]);
+    const T = s.themes;
+    $("o-theme").innerHTML = "<tr><th>테마</th><th>최종</th><th>세부사업</th><th>전체 대비</th></tr>" + T.names.map((n, i) =>
+      `<tr><td><a href="${esc(themeHref(sc, T.keywords[i]))}" title="키워드: ${esc(T.keywords[i])}">${esc(n)}</a></td>${td(T.total[i][0])}<td class="num">${T.total[i][1].toLocaleString("ko-KR")}개</td><td class="num">${p1(T.total[i][0], k.fin)}</td></tr>`).join("");
+    $("o-t-themex").textContent = `${unit}별 테마 비중 (각 ${unit} 최종 대비)`;
+    $("o-themex").innerHTML = `<tr><th>${unit}</th>${T.names.map((n) => `<th>${esc(n)}</th>`).join("")}</tr>` +
+      T.rows.map((r, j) => `<tr><td>${esc(r[0])}</td>${T.names.map((_, i) => `<td class="num" title="${won(r[2 + i])}">${p1(r[2 + i], s.rows[j][6])}</td>`).join("")}</tr>`).join("");
 
     $("o-t-table").textContent = `${unit}별 비교 (${s.rows.length}개)`;
     $("o-table").innerHTML = `<tr><th>${unit}</th>${["본예산", "추경", "간주 등", "기금계획변경", "최종", "변경률", "사회복지", "보조사업", "결산집행률"].map((h) => `<th>${h}</th>`).join("")}</tr>` +

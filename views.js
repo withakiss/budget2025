@@ -90,7 +90,28 @@ function answerCompare(b) {
   return `유사단체 ${b.peers}개 중 1인당 ${b.rank}위`;
 }
 
-if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize, answerUnit, answerCompare };
+// 두 자치단체 나란히: [구분, 항목, A 값, B 값, 차이 표시, 값 종류(won|pct|pc|num)] 행. 비율은 세출(본예산) 대비, 1인당은 원
+function pairRows(D, a, b) {
+  const A = summarize(D, a), B = summarize(D, b);
+  if (!A || !B) return null;
+  const fi = (c) => D.lafs.find((l) => l[0] === c)[5];
+  const times = (x, y) => (x && y ? `${(y / x).toFixed(1)}배` : "-");
+  const pp = (x, y) => `${(y - x) * 100 >= 0 ? "+" : ""}${((y - x) * 100).toFixed(1)}%p`;
+  const rows = [
+    ["규모", "인구(명)", A.base.pop, B.base.pop, times(A.base.pop, B.base.pop), "num"],
+    ["규모", "재정자립도(%)", fi(a), fi(b), fi(a) != null && fi(b) != null ? `${(fi(b) - fi(a)).toFixed(1)}%p` : "-", "num"],
+    ["규모", "당초예산", A.total, B.total, times(A.total, B.total), "won"],
+    ["규모", "최종예산", A.totalFinal, B.totalFinal, times(A.totalFinal, B.totalFinal), "won"],
+    ["규모", "1인당 최종예산", A.base.pop ? A.totalFinal / A.base.pop : null, B.base.pop ? B.totalFinal / B.base.pop : null, "", "pc"],
+  ];
+  rows[4][4] = times(rows[4][2], rows[4][3]);
+  A.fields.forEach((f, i) => rows.push(["분야 비중", f.name, f.share, B.fields[i].share, pp(f.share, B.fields[i].share), "pct"]));
+  A.funds.forEach((f, i) => rows.push(["재원 비중", f.name, f.share, B.funds[i].share, pp(f.share, B.funds[i].share), "pct"]));
+  A.items.forEach((x, i) => rows.push(["공시항목 1인당", x.name, x.pc, B.items[i].pc, times(x.pc, B.items[i].pc), "pc"]));
+  return { a: A.base, b: B.base, rows };
+}
+
+if (typeof module !== "undefined") module.exports = { benchmark, csvText, safeApi, summarize, answerUnit, answerCompare, pairRows };
 else (() => {
   const API = safeApi(new URLSearchParams(location.search).get("api2"), "https://budget.tail792642.ts.net");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -252,6 +273,7 @@ else (() => {
           plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${c.raw}%` } }, legend: { labels: { font: { size: 12 } } } } } });
     };
     pair("s-field", m.fields, "name"); pair("s-fund", m.funds, "name");
+    renderPair(code, m.peers.codes);
     const cmp = (x) => { if (x.peerRatio == null || !x.peerRatio) return "-"; const d = x.ratio / x.peerRatio - 1;
       return Math.abs(d) < 0.05 ? "비슷" : `<span class="${d > 0 ? "pos" : "neg"}">유형평균보다 ${d > 0 ? "높음" : "낮음"} ${pct(Math.abs(d))}</span>`; };
     $("s-items").innerHTML = `<tr><th>공시항목</th><th>통계목</th><th>금액</th><th>세출 대비</th><th>유형평균 비율</th><th>1인당</th><th>유형평균 1인당</th><th>비교(세출 대비 비율)</th></tr>` +
@@ -259,9 +281,26 @@ else (() => {
         <td class="num">${(x.ratio * 100).toFixed(2)}%</td><td class="num">${x.peerRatio == null ? "-" : (x.peerRatio * 100).toFixed(2) + "%"}</td>
         <td class="num">${x.pc == null ? "-" : fmt(Math.round(x.pc)) + "원"}</td><td class="num">${x.peerPc == null ? "-" : fmt(Math.round(x.peerPc)) + "원"}</td><td>${cmp(x)}</td></tr>`).join("");
   }
+  // ── 두 자치단체 나란히 (A = 요약의 자치단체, B = s_vs, 없으면 유사단체 첫째) ──
+  let pairLast = null;
+  function renderPair(a, peers) {
+    let b = params().get("s_vs");
+    if (!D.lafs.some((l) => l[0] === b) || b === a) b = peers.find((c) => c !== a) || D.lafs.find((l) => l[0] !== a)[0];
+    $("v-a").value = a; $("v-b").value = b;
+    const p = (pairLast = pairRows(D, a, b)); if (!p) return;
+    const show = (v, k) => (v == null ? "-" : k === "won" ? `<span title="${won(v)}">${short(v)}</span>` : k === "pct" ? `${(v * 100).toFixed(1)}%` : k === "pc" ? `${fmt(Math.round(v))}원` : fmt(v));
+    let prev = "";
+    $("v-table").innerHTML = `<tr><th>구분</th><th>항목</th><th>${esc(p.a.upper)} ${esc(p.a.name)}</th><th>${esc(p.b.upper)} ${esc(p.b.name)}</th><th>차이(B 대 A)</th></tr>` +
+      p.rows.map(([g, n, x, y, d, k]) => { const h = g === prev ? "" : esc(g); prev = g; return `<tr><td>${h}</td><td>${esc(n)}</td><td class="num">${show(x, k)}</td><td class="num">${show(y, k)}</td><td class="num">${esc(d)}</td></tr>`; }).join("");
+  }
   function initSummary() {
     [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => $("s-gov").add(new Option(`${l[1]} ${l[2]}`, l[0])));
+    [...D.lafs].sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2], "ko")).forEach((l) => { $("v-a").add(new Option(`${l[1]} ${l[2]}`, l[0])); $("v-b").add(new Option(`${l[1]} ${l[2]}`, l[0])); });
     $("s-gov").onchange = () => setParams({ s_gov: $("s-gov").value, base: "" });
+    $("v-a").onchange = () => setParams({ s_gov: $("v-a").value, base: "" });
+    $("v-b").onchange = () => setParams({ s_vs: $("v-b").value });
+    $("v-csv").onclick = () => { const p = pairLast; if (!p) return;
+      downloadCsv(`나란히_${p.a.name}_${p.b.name}.csv`, [["구분", "항목", `${p.a.upper} ${p.a.name}`, `${p.b.upper} ${p.b.name}`, "차이"], ...p.rows.map((r) => r.slice(0, 5))]); };
     $("s-csv").onclick = () => { const m = sumLast; if (!m) return;
       downloadCsv(`요약_${m.base.name}.csv`, [["구분", "항목", "금액(원)", "우리 비율", "유형평균 비율", "1인당(원)", "유형평균 1인당(원)"],
         ...m.accts.map((a) => ["예산규모", a.name, a.bon, "", "", "", ""]),

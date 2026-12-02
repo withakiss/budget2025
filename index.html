@@ -235,8 +235,8 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 [data-tab="review"] h3 { font-size: 16px; margin: 24px 0 4px; } .rsel label { display: inline-flex; gap: 6px; align-items: center; } .rsel select { min-width: 0; max-width: 100%; }
 .rsum { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; } .rsum .rk { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--muted); }
 .rsum .rk b { display: block; font-size: 22px; color: var(--fg); font-weight: 600; } #r-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-#r-unit td, #r-pc td, #r-chg td { white-space: nowrap; } #r-chg td:first-child { white-space: normal; min-width: 160px; } #r-chg tr.rl { cursor: pointer; } #r-chg tr.rl:hover td { background: var(--soft); } .rq { padding-left: 20px; } .rq li { margin: 6px 0; } canvas { max-width: 100%; }
-.card.ov { margin-bottom: 16px; } #o-table td:first-child, #o-biz td:nth-child(2) { white-space: nowrap; } #o-biz td:nth-child(3), #o-biz td:nth-child(4) { min-width: 150px; } .ov-head { margin-bottom: 16px; } .ov-head .hrow label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+#r-unit td, #r-pc td, #r-chg td, #r-sim td { white-space: nowrap; } #r-chg td:first-child { white-space: normal; min-width: 160px; } #r-chg tr.rl { cursor: pointer; } #r-chg tr.rl:hover td { background: var(--soft); } .rq { padding-left: 20px; } .rq li { margin: 6px 0; } canvas { max-width: 100%; }
+.card.ov { margin-bottom: 16px; } #o-table td:first-child, #o-biz td:nth-child(2), #o-theme td, #o-themex td, #o-themex th { white-space: nowrap; } #o-biz td:nth-child(3), #o-biz td:nth-child(4) { min-width: 150px; } .ov-head { margin-bottom: 16px; } .ov-head .hrow label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
 /* 새로고침 때 홈 검색창, 홈 화면이 다른 탭에서 잠깐 보이지 않게(스크립트·자료를 받기 전) */
 html:not([data-tab="overview"]) #q-form { display: none; } .grid2 > *, .kpis > * { min-width: 0; }
 @media (max-width: 640px) {
@@ -339,6 +339,11 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <div class="card ov"><h2>재원별</h2><div class="chartbox"><canvas id="o-fund" role="img" aria-label="재원별 최종예산 가로 막대그래프"></canvas></div></div>
   </div>
   <div class="card ov"><h2>통계목 상위 15개</h2><div class="chartbox"><canvas id="o-stat" role="img" aria-label="통계목 상위 15개 최종예산 가로 막대그래프"></canvas></div></div>
+  <div class="card ov"><h2>정책 테마</h2>
+    <p class="m">세부사업명에 테마 키워드가 들어 있는 사업의 최종예산입니다. 한 사업이 여러 테마에 들 수 있어 테마끼리 더하지 않습니다. 테마를 누르면 그 사업 목록을 봅니다.</p>
+    <div class="scroll"><table id="o-theme"></table></div>
+    <h3 id="o-t-themex" style="font-size:14px;font-weight:600;margin:16px 0 6px">시도별 테마 비중</h3>
+    <div class="scroll"><table id="o-themex"></table></div></div>
   <div class="card ov"><div class="hrow"><h2 id="o-t-table">시도별 비교</h2><button type="button" class="chip" id="o-csv">CSV</button></div>
     <p class="m">변경률은 본예산 대비 최종의 증감 비율이며 20% 이상은 빨간색입니다.</p>
     <div class="scroll"><table id="o-table"></table></div></div>
@@ -350,7 +355,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
   </section>
   <section data-tab="howothers" class="card" hidden>
     <h2 data-term="편성목">통계목 검색</h2>
-    <form id="ho-f" class="row" role="search" aria-label="통계목 검색"><label>경비 <input id="ho-q" maxlength="50" placeholder="예: 행사 보험료"></label>
+    <form id="ho-f" class="row" role="search" aria-label="통계목 검색"><label>경비 <input id="ho-q" maxlength="80" placeholder="예: 행사 보험료, 행사 보험료|공연 보험"></label>
       <label>지역 <select id="ho-up"><option value="">전국</option></select></label><button type="submit" class="btn">검색</button></form>
     <p class="answer" id="ho-ans" role="status"></p>
     <p class="m" id="ho-note"></p>
@@ -394,6 +399,16 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <div class="scroll"><table id="s-items"></table></div>
   </section>
   <section class="card">
+    <h2>두 자치단체 나란히</h2>
+    <div class="tools">
+      <label>A<select id="v-a" aria-label="자치단체 A"></select></label>
+      <label>B<select id="v-b" aria-label="자치단체 B"></select></label>
+      <button type="button" class="btn csv" id="v-csv">CSV</button>
+    </div>
+    <p class="note">B 는 처음에 A 와 같은 유형, 인구 ±30% 자치단체 가운데 하나입니다. 비율은 본예산 세출 대비입니다.</p>
+    <div class="scroll"><table id="v-table"></table></div>
+  </section>
+  <section class="card">
     <h2>유사단체 비교</h2>
     <div class="tools">
       <label hidden>기준 자치단체<select id="b-base"></select></label>
@@ -430,7 +445,10 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <h3>3. 단가가 높은 항목</h3>
     <p class="m">대표 단가 8개(강사료, 위원회 수당, 기념품, 급식비, 국외여비, 심사수당, 통장 활동, 경로당 냉난방비) 가운데 이 자치단체 단가가 같은 단위의 전국 상위 25%를 넘는 항목입니다.</p>
     <div class="scroll"><table id="r-unit"></table></div>
-    <h3>4. 검토 질문 예시</h3>
+    <h3>4. 다른 부서의 비슷한 사업</h3>
+    <p class="m">같은 자치단체에서 부서가 다르고 사업명 뜻이 비슷한(유사사업 검색과 같은 방식, 0.95 이상) 세부사업 짝입니다. 이름이 똑같은 짝, 기본경비나 반환금처럼 행정상 나뉘는 사업, 읍면동과 일반구 사무소, 최종 1천만원 미만은 뺐습니다. 내용이 같은지는 사업 상세로 확인하세요.</p>
+    <div class="scroll"><table id="r-sim"></table></div>
+    <h3>5. 검토 질문 예시</h3>
     <ul class="rq" id="r-q"></ul>
     <p class="m">자료에서 뽑은 검토 질문 예시이며, 적정성 판단은 예산편성 운영기준과 사업 내용에 따릅니다.</p>
   </section>
@@ -519,7 +537,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
       <form method="dialog" id="a-pform">
         <h3 id="a-pick-t"></h3>
         <div class="pick2">
-          <div><div class="ph" id="a-pl-h">전체 목록</div><input type="search" id="a-pq" placeholder="찾기" aria-label="목록에서 찾기"><div class="list" id="a-pl"></div><div class="m" id="a-pn"></div></div>
+          <div><div class="ph" id="a-pl-h">전체 목록</div><input type="search" id="a-pq" placeholder="찾기 (예: 청년 -창업)" aria-label="목록에서 찾기"><div class="list" id="a-pl"></div><div class="m" id="a-pn"></div></div>
           <div><div class="ph" id="a-ps-h">고른 목록</div><div class="list sel" id="a-ps"></div></div>
         </div>
         <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="a-pclear">모두 빼기</button><button type="submit" class="btn go" value="ok">확인</button><button type="submit" class="btn" value="cancel">닫기</button></div>
@@ -537,7 +555,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
   <section data-tab="unit" class="card" hidden>
     <h2>단가 검색</h2>
     <form class="tools" id="u-form">
-      <label style="flex:1 1 240px">검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;width:100%;min-width:0"></label>
+      <label style="flex:1 1 240px">검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료 -원고료" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;width:100%;min-width:0"></label>
       <label>유형<select id="u-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
       <button type="submit" class="btn">찾기</button>
       <button type="button" class="btn csv" id="u-csv">CSV</button>
@@ -586,6 +604,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
       <tr><td>비교</td><td>compare_peers</td><td>유사단체 비교</td></tr>
       <tr><td>비교</td><td>compare_versions</td><td>차수별 증감</td></tr>
       <tr><td>비교</td><td>government_summary</td><td>자치단체 요약(재정공시 형식)</td></tr>
+      <tr><td>비교</td><td>similar_within</td><td>같은 자치단체에서 다른 부서가 하는 비슷한 세부사업 짝</td></tr>
       <tr><td>비교</td><td>changes</td><td>추경으로 크게 바뀐 세부사업(추경 신규, 전액 감액, 50% 이상 증감)</td></tr>
     </table></div>
     <h3>API 및 데이터 다운로드</h3>
@@ -616,6 +635,11 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
       <li>당초 세출총계는 365보다 1.27% 적습니다. 대부분 공기업특별회계(예산서 12.6조, 365 18.9조)에서 생기며 원인은 확인 중입니다.</li>
       <li>결산집행률 = 365 세출결산 ÷ 365 최종예산액. 회계를 고르면 표시하지 않습니다.</li>
       <li>경남본청·양산시·합천군·제주본청은 e호조 코드를 365 코드로 바꿨습니다.</li>
+    </ul>
+    <h3>검색 문법</h3>
+    <ul>
+      <li>띄어쓰기는 모두 들어 있는 것, <code>|</code> 는 하나라도 들어 있는 것, <code>-키워드</code> 는 그 키워드를 뺀 것, <code>"구문"</code> 은 띄어쓰기까지 그대로 찾습니다. 예: <code>경로당 냉난방|난방비 -태양광</code></li>
+      <li>세부사업 조회와 산출근거 분석의 '포함' 조건, 단가 검색에 씁니다. 통계목 검색은 띄어쓰기를 무시하고 <code>|</code> 와 <code>-</code> 만 씁니다.</li>
     </ul>
     <h3>통계목 검색</h3>
     <ul>
@@ -654,6 +678,10 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <h3>바뀐 것</h3>
     <div class="scroll"><table class="hist">
       <tr><th>날짜</th><th>무엇</th><th>내용</th></tr>
+      <tr><td>2026-12-02</td><td>정책 테마</td><td>개요에 저출생, 보육, 노인 돌봄, 청년, 일자리, 탄소중립, 재난 대응, 인구감소 대응 8개 테마의 최종예산과 시도별 비중을 더했습니다. 테마를 누르면 사업 목록을 봅니다.</td></tr>
+      <tr><td>2026-12-02</td><td>검토 포인트</td><td>같은 자치단체에서 다른 부서가 하는 사업명이 비슷한 사업 짝을 더했습니다. MCP 도구 similar_within도 더했습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>검색 문법</td><td>띄어쓰기는 모두, | 는 하나라도, -키워드는 빼기, "구문"은 그대로 찾습니다. 세부사업 조회와 산출근거 분석의 포함 조건, 통계목 검색, 단가 검색에 씁니다.</td></tr>
+      <tr><td>2026-12-02</td><td>두 자치단체 나란히</td><td>비교 메뉴에서 두 자치단체의 규모, 1인당, 분야와 재원 비중, 공시항목 1인당을 한 표로 봅니다.</td></tr>
       <tr><td>2026-12-02</td><td>FAQ 메뉴, 첫 화면</td><td>홈의 질문 카드를 FAQ 메뉴로 옮겼습니다. 사이트를 열면 개요가 먼저 보이고, 상단 검색창도 개요 위에 있습니다.</td></tr>
       <tr><td>2026-12-02</td><td>검토 포인트 메뉴</td><td>자치단체 하나에서 추경으로 크게 바뀐 사업, 유사단체보다 1인당 많은 항목, 단가가 높은 항목을 찾아 검토 질문 예시와 Markdown으로 봅니다. MCP 도구 changes도 더했습니다.</td></tr>
       <tr><td>2026-12-02</td><td>세부사업 조회, 산출근거 분석</td><td>예산서 조회, 예산서 분석의 이름을 바꿨습니다. 왼쪽 분류 트리, 오른쪽 상세, 조건 꼬리표와 조건 추가를 더했습니다.</td></tr>
