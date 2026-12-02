@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>document.documentElement.dataset.tab = location.hash.slice(1).split("?")[0] || "home";</script>
+<script>document.documentElement.dataset.tab = location.hash.slice(1).split("?")[0] || "overview";</script>
 <title>지방재정 세출예산 분석</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -228,6 +228,9 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 #ho-f label { flex: 1 1 240px; } #ho-f label input, #ho-f label select { flex: 1; min-width: 0; }
 #p-form #p-q { flex: 1 1 100%; } #p-form label { flex: 1 1 160px; display: inline-flex; gap: 6px; align-items: center; } #p-form label select { flex: 1; min-width: 0; }
 #ai-url { overflow-wrap: anywhere; }
+.hist td { vertical-align: top; } .hist td:nth-child(-n+2) { white-space: nowrap; } .hist td:last-child { min-width: 240px; }
+@media (max-width: 640px) { .hist tr:first-child { display: none; } .hist tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); } .hist td { display: inline; border: 0; padding: 0; }
+  .hist td:nth-child(2) { font-weight: 600; margin-left: 6px; } .hist td:last-child { display: block; min-width: 0; margin-top: 4px; } }
 /* 검토 포인트 */
 [data-tab="review"] h3 { font-size: 16px; margin: 24px 0 4px; } .rsel label { display: inline-flex; gap: 6px; align-items: center; } .rsel select { min-width: 0; max-width: 100%; }
 .rsum { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; } .rsum .rk { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--muted); }
@@ -235,7 +238,7 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 #r-unit td, #r-pc td, #r-chg td { white-space: nowrap; } #r-chg td:first-child { white-space: normal; min-width: 160px; } #r-chg tr.rl { cursor: pointer; } #r-chg tr.rl:hover td { background: var(--soft); } .rq { padding-left: 20px; } .rq li { margin: 6px 0; } canvas { max-width: 100%; }
 .card.ov { margin-bottom: 16px; } #o-table td:first-child, #o-biz td:nth-child(2) { white-space: nowrap; } #o-biz td:nth-child(3), #o-biz td:nth-child(4) { min-width: 150px; } .ov-head { margin-bottom: 16px; } .ov-head .hrow label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
 /* 새로고침 때 홈 검색창, 홈 화면이 다른 탭에서 잠깐 보이지 않게(스크립트·자료를 받기 전) */
-html:not([data-tab="home"]) #q-form, html:not([data-tab="home"]) section[data-tab="home"] { display: none; } .grid2 > *, .kpis > * { min-width: 0; }
+html:not([data-tab="overview"]) #q-form { display: none; } .grid2 > *, .kpis > * { min-width: 0; }
 @media (max-width: 640px) {
   nav { flex-wrap: wrap; overflow: visible; } nav a { padding: 8px 10px; }
   #a-table th.sum, #a-table td.sum { position: static; box-shadow: none; }
@@ -275,7 +278,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
 </head>
 <body>
 <header>
-  <div class="top"><a href="#home" class="brand">2025 전국 자치단체 세출예산서</a><span class="meta" id="meta">-</span>
+  <div class="top"><a href="#overview" class="brand">2025 전국 자치단체 세출예산서</a><span class="meta" id="meta">-</span>
     <span class="links"><a href="#ai" data-tab="ai">MCP 이용 안내</a><a href="#about" data-tab="about">데이터 안내</a></span></div>
   <form id="q-form" role="search" aria-label="예산서 검색" autocomplete="off">
     <div class="qbox"><input id="q" maxlength="100" placeholder="검색어 입력 (예: 행사 보험료, 곡성군, 강사료 단가)" aria-label="검색어" aria-autocomplete="list" aria-controls="q-sug">
@@ -292,6 +295,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <a href="#compare" data-tab="compare">비교</a>
     <a href="#review" data-tab="review">검토 포인트</a>
     <a href="#terms" data-tab="terms">예산서 용어</a>
+    <a href="#faq" data-tab="faq">FAQ</a>
   </nav>
   <div id="q-note" class="m" hidden></div>
 </header>
@@ -306,7 +310,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
   </div>
   <div class="layout" id="layout">
   <div class="content">
-  <section data-tab="home">
+  <section data-tab="faq" hidden>
   <div class="home">
     <h2>다른 실무자들은 이런 것을 묻습니다</h2>
     <p class="m">실무자 카페에 자주 올라오는 예산서 질문입니다. 누르면 전국 자치단체 예산서로 바로 찾아봅니다.</p>
@@ -321,7 +325,6 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
       <div class="card task"><a class="t" href="#cases">비슷한 사업을 한 자치단체가 있나요?</a><div class="m">유사사업 검색</div><div class="ex"><a href="#cases?c_q=%EC%B2%AD%EB%85%84+%EC%9B%94%EC%84%B8+%EC%A7%80%EC%9B%90">청년 월세 지원</a><a href="#cases?c_q=%EC%82%B0%EB%B6%88+%EA%B0%90%EC%8B%9C+%EB%93%9C%EB%A1%A0">산불 감시 드론</a><a href="#cases?c_q=%EC%99%B8%EA%B5%AD%EC%9D%B8+%EA%B3%84%EC%A0%88%EA%B7%BC%EB%A1%9C%EC%9E%90">외국인 계절근로자</a><a href="#cases?c_q=%EC%B6%9C%EC%82%B0+%EC%9E%A5%EB%A0%A4%EA%B8%88">출산 장려금</a><a href="#cases?c_q=%EC%A3%BC%EB%AF%BC%EC%9E%90%EC%B9%98+%ED%99%9C%EC%84%B1%ED%99%94">주민자치 활성화</a><a href="#cases?c_q=%EB%B0%98%EB%A0%A4%EB%8F%99%EB%AC%BC+%EB%86%80%EC%9D%B4%ED%84%B0">반려동물 놀이터</a><a href="#cases?c_q=%EC%96%B4%EB%A5%B4%EC%8B%A0+%EB%AC%B4%EB%A3%8C+%EA%B8%89%EC%8B%9D">어르신 무료 급식</a></div></div>
       <div class="card task"><a class="t" href="#overview">우리 예산 규모를 다른 자치단체와 비교하면?</a><div class="m">개요와 비교</div><div class="ex"><a href="#overview">전국 개요</a><a href="#compare?s_gov=4672000">유사단체 1인당</a><a href="#overview">시도별 사회복지 비중</a><a href="#compare?s_gov=4211000">춘천시 요약</a></div></div>
     </div>
-    <p class="m" id="home-sum"></p>
   </div>
   </section>
   <section data-tab="overview" hidden>
@@ -648,6 +651,23 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <ul>
       <li>검색어와 접속 주소는 저장하지 않습니다. 화면 및 API는 IP당 분당 120회, 하루 5,000회입니다. 파일 및 합본 예산서 다운로드는 제한이 없습니다.</li>
     </ul>
+    <h3>바뀐 것</h3>
+    <div class="scroll"><table class="hist">
+      <tr><th>날짜</th><th>무엇</th><th>내용</th></tr>
+      <tr><td>2026-12-02</td><td>FAQ 메뉴, 첫 화면</td><td>홈의 질문 카드를 FAQ 메뉴로 옮겼습니다. 사이트를 열면 개요가 먼저 보이고, 상단 검색창도 개요 위에 있습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>검토 포인트 메뉴</td><td>자치단체 하나에서 추경으로 크게 바뀐 사업, 유사단체보다 1인당 많은 항목, 단가가 높은 항목을 찾아 검토 질문 예시와 Markdown으로 봅니다. MCP 도구 changes도 더했습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>세부사업 조회, 산출근거 분석</td><td>예산서 조회, 예산서 분석의 이름을 바꿨습니다. 왼쪽 분류 트리, 오른쪽 상세, 조건 꼬리표와 조건 추가를 더했습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>개요 메뉴</td><td>전국과 17개 시도의 지표, 기관별 차수 막대, 분야, 재원, 통계목, 비교표, 세부사업 상위 15개를 봅니다.</td></tr>
+      <tr><td>2026-12-02</td><td>홈 질문 카드</td><td>실무자 카페 질문 6,996건을 다시 나눠 예산서 자료로 답할 수 있는 9개 갈래, 60개 질문으로 바꿨습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>휴대폰 화면</td><td>글자를 크게 한 휴대폰에서 버튼과 입력 칸이 쪼개지던 문제, 메뉴 넘침, 새로고침 때 홈 검색창이 잠깐 보이던 문제를 고쳤습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>전국 자료 다운로드</td><td>표 3개(CSV, Parquet) 대신 배포본 전국.parquet, 전국 요약(md), README로 바꿨습니다. README에 엑셀로 여는 법과 자주 묻는 질문 SQL을 더했습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>이용 제한</td><td>화면 및 API를 분당 120회, 하루 5,000회로 늘렸습니다. 파일과 합본 예산서 다운로드는 제한이 없습니다.</td></tr>
+      <tr><td>2026-12-02</td><td>MCP 이용 안내</td><td>AI 연결에서 이름을 바꾸고 도구 표와 analyze 묶기 기준을 적었습니다.</td></tr>
+      <tr><td>2026-12-01</td><td>전면 개편</td><td>공통 검색창과 업무 메뉴, 통계목 검색, 유사사업 검색, 단가 검색, 비교, 예산서 용어, 합본 예산서 다운로드로 화면을 다시 짰습니다.</td></tr>
+      <tr><td>2026-12-01</td><td>예산서 분석</td><td>산출근거 1단계 행을 묶어 소계, 재원 열, 열 거르기, 정렬, CSV로 보는 화면을 처음 열었습니다.</td></tr>
+      <tr><td>2026-11-29</td><td>예산서 검색</td><td>사업명과 산출근거의 키워드 검색, 뜻이 비슷한 사업을 찾는 의미 검색을 더했습니다.</td></tr>
+      <tr><td>2026-11-28</td><td>첫 공개</td><td>2025 지방자치단체 세출예산 분석 화면을 처음 공개했습니다.</td></tr>
+    </table></div>
   </section>
   </div>
   </div>

@@ -28,7 +28,7 @@ const ratio = (a, b) => (b ? a / b : null);
 // 주소 = #<탭>?upper=&type=&acct=&pop=&fld=&q= (패널과 함께 씀)
 const POP = { lt5: [0, 5e4], "5to10": [5e4, 1e5], "10to50": [1e5, 5e5], ge50: [5e5, Infinity] };
 // 기존 주소 → 새 화면. 대상 화면이 아직 없으면 이동하지 않는다(render 에서 확인)
-const ROUTE_ALIAS = { summary: ["compare"], bench: ["compare"], explore: ["book", "list"], budget: ["book", "search"], analysis: ["book", "analysis"] };
+const ROUTE_ALIAS = { home: ["overview"], summary: ["compare"], bench: ["compare"], explore: ["book", "list"], budget: ["book", "search"], analysis: ["book", "analysis"] };
 function aliasHash(hash) {
   const [tab, q = ""] = String(hash || "").replace(/^#/, "").split("?");
   const to = ROUTE_ALIAS[tab];
@@ -37,7 +37,7 @@ function aliasHash(hash) {
   if (to[1]) p.set("bk", to[1]);
   return "#" + to[0] + (p.toString() ? "?" + p : "");
 }
-const route = () => (location.hash.slice(1).split("?")[0] || "home");
+const route = () => (location.hash.slice(1).split("?")[0] || "overview");  // 첫 화면은 개요
 const bkMode = () => { const m = params().get("bk"); return ["list", "search", "analysis"].includes(m) ? m : "list"; }; // 예산서 조회 방식
 const params = () => new URLSearchParams(location.hash.split("?")[1] || "");
 function setParams(obj) { // 주어진 값만 바꾸고 나머지는 둔다
@@ -60,12 +60,10 @@ function render() {
   document.documentElement.dataset.tab = r;  // 머리의 깜빡임 방지 CSS 와 맞춘다
   document.querySelectorAll("header a[data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === r && (!a.dataset.mode || a.dataset.mode.split(",").includes(bkMode()))));
   document.querySelectorAll("section[data-tab]").forEach((el) => (el.hidden = el.dataset.tab !== r));
-  $("q-form").hidden = r !== "home";  // 상단 검색창은 홈에서만. 업무 화면은 그 화면의 조건 칸 하나만 둔다
+  $("q-form").hidden = r !== "overview";  // 상단 검색창은 첫 화면(개요)에서만. 업무 화면은 그 화면의 조건 칸 하나만 둔다
   document.querySelectorAll("[data-bk]").forEach((el) => (el.hidden = !el.dataset.bk.split(" ").includes(bkMode())));
   const s = readState();
   $("f-upper").value = s.upper; $("f-type").value = s.type; $("f-acct").value = s.acct; $("f-pop").value = s.pop;
-  if (r !== "home") return;
-  $("home-sum").textContent = `전국 현황: 2025 세출 최종 ${short(D.cells.reduce((t, c) => t + c[4], 0))}원, 243개 자치단체, 세부사업 467,424개`;
 }
 
 async function main() {
