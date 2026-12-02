@@ -113,8 +113,9 @@ else (() => {
   const CONDS = [["region", "지역"], ["dept", "부서"], ["acct", "회계"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"],
     ["biz", "세부사업"], ["dgr", "차수"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거"]];
   // 조회 조건 칸 배치(정책도움e 순서를 따름). sel 은 기본 선택 상자, 나머지는 누르면 '전체 목록 / 선택된 목록' 팝업
-  const FIELDS = [["region", "지역명"], ["dept", "부서"], ["acct", "회계구분"], ["unit", "단위", "sel"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"],
-    ["biz", "세부사업"], ["dgr", "차수"], ["aid", "자체·보조구분", "sel"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거내용"]];
+  // '조건 추가' 메뉴에 둘 항목(트리가 맡은 항목과 세부사업 조회의 산출근거 단계 항목은 빠진다)
+  const ADD = [["dept", "부서"], ["acct", "회계구분"], ["fld", "분야"], ["sect", "부문"], ["pbiz", "정책사업"], ["ubiz", "단위사업"], ["biz", "세부사업"],
+    ["dgr", "차수"], ["aid", "자체, 보조"], ["pyeon", "편성목"], ["stmk", "통계목"], ["text", "산출근거내용"]];
   // 팝업 목록은 지역, 자체·보조, 그리고 같은 계열의 위 단계 조건만 반영한다. 아래 단계 조건에 묶이면 위 조건을 바꿀 수 없다.
   const UP = { pbiz: ["dept", "fld", "sect"], ubiz: ["dept", "fld", "sect", "pbiz"], biz: ["dept", "fld", "sect", "pbiz", "ubiz"], sect: ["fld"], stmk: ["pyeon"],
     text: ["dept", "acct", "fld", "sect", "pbiz", "ubiz", "biz", "dgr", "pyeon", "stmk"] };
@@ -152,9 +153,8 @@ else (() => {
 
   async function load() {
     B = window.OVERVIEW || (window.OVERVIEW = await (await fetch("data/overview.json")).json());  // 자치단체 목록만 쓴다(biz.json 36MB 대신)
-    $("aq-grid").innerHTML = FIELDS.map(([k, t, sel]) => `<label>${t}` + (k === "unit" ? '<select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select>'
-      : sel ? '<select id="aq-aid"><option value="">전체</option><option>자체</option><option>보조</option></select>' : `<button type="button" class="fsel" data-c="${k}" aria-haspopup="dialog"></button>`) + "</label>").join("");
     $("a-col").innerHTML = A_COLS.map(([k, t]) => `<option value="${k || "-"}">${t}</option>`).join("");
+    $("a-tree").open = innerWidth >= 992;  // 휴대폰은 접어 둔다
     $("a-dims").innerHTML = A_DIMS.map(([k, t]) => `<label><input type="checkbox" value="${k}">${t}</label>`).join("");
   }
   let initP = null;
@@ -167,9 +167,16 @@ else (() => {
     const v = d.pick[k] || [], l = d.like[k] ? `'${d.like[k]}' 포함` : "";
     return v.length ? more(pname(k, v[0]), v.length + !!l) : l || "전체";
   }
-  function drawFields() {
-    $("aq-grid").querySelectorAll(".fsel").forEach((b) => { const k = b.dataset.c, t = fieldText(draft, k); b.textContent = t; b.title = t; b.classList.toggle("on", k === "region" || !!(draft.pick[k] || []).length || !!draft.like[k]); });
-    $("aq-aid").value = draft.aid;
+  const usable = (k) => !(isList() && LIST_HIDE.includes(k)) && !tlevels().includes(k);
+  function drawFields() {  // 지역 + 고른 조건 꼬리표 + 조건 추가 메뉴. 트리가 맡은 항목은 오른쪽 상세에 보인다
+    const chips = ADD.filter(([k]) => usable(k) && (k === "aid" ? draft.aid : (draft.pick[k] || []).length || draft.like[k])).map(([k, t]) => {
+      const v = k === "aid" ? `${draft.aid}만` : fieldText(draft, k);
+      return `<span class="qchip"><button type="button" class="qv" ${k === "aid" ? "" : `data-c="${k}"`} title="${esc(v)}">${esc(t)}: ${esc(v)}</button><button type="button" class="qx" data-x="${k}" aria-label="${esc(t)} 조건 빼기">✕</button></span>`;
+    });
+    $("aq-grid").innerHTML = `<button type="button" class="qchip" data-c="region">지역: ${esc(fieldText(draft, "region"))} ▾</button>` + chips.join("") +
+      `<button type="button" class="chip" id="aq-add" aria-expanded="false">＋ 조건 추가</button><div class="qmenu" id="aq-menu" hidden>` +
+      ADD.filter(([k]) => usable(k)).map(([k, t]) => (k === "aid" ? '<button type="button" data-aid="자체">자체만</button><button type="button" data-aid="보조">보조만</button>' : `<button type="button" data-c="${k}">${t}</button>`)).join("") + "</div>";
+    $("aq-reset").hidden = !chips.length;
   }
   function fillForm(s) {
     const k = JSON.stringify(draftOf(s));
@@ -181,13 +188,13 @@ else (() => {
 
   async function render() {
     if (route() !== "book" || !["list", "analysis"].includes(bkMode())) return;
-    $("a-title").textContent = isList() ? "예산서 조회" : "예산서 분석";
+    $("a-title").textContent = isList() ? "세부사업 조회" : "산출근거 분석";
     $("layout").classList.add("wide"); // 표가 넓어 사례 검색 칸은 접는다(예산서 검색과 같음)
     try { await init(); } catch (e) { $("a-head").textContent = "자료를 불러오지 못했습니다."; return; }
-    $("aq-grid").querySelectorAll("label").forEach((l) => { const c = l.querySelector("[data-c]"); l.hidden = isList() && !!c && LIST_HIDE.includes(c.dataset.c); });
     $("a-setbtn").hidden = isList(); if (isList()) $("a-set").hidden = true;
     const s = state(), f = filtersOf(s), key = JSON.stringify(f) + (isList() ? "|biz" : ""), my = ++token;
     fillForm(s);
+    drawTree();
     if (got.key !== key) {
       $("a-head").textContent = "불러오는 중…"; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; window._ana = null;
       try { got = { key, res: await post("/api/lines", { filters: f, ...(isList() ? { per_biz: true } : {}) }), err: "" }; } catch (e) { got = { key, res: null, err: e.message }; }
@@ -347,6 +354,7 @@ else (() => {
       if (lk) draft.like[pk.dim] = lk.slice(6); else delete draft.like[pk.dim];
     }
     drawFields();
+    apply(draft);  // 고르면 바로 조회
   }
   function apply(d) {
     const none = !d.all && !d.uppers.length && !d.gov.length;
@@ -354,18 +362,25 @@ else (() => {
       a_p: Object.keys(d.pick).length ? JSON.stringify(d.pick) : "", a_l: Object.keys(d.like || {}).length ? JSON.stringify(d.like) : "", a_aid: d.aid, a_f: "", a_page: "" });
   }
   $("a-pick").addEventListener("close", () => { if ($("a-pick").returnValue === "ok") applyPick(); $("a-pick").returnValue = ""; });
-  $("aq-grid").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) openPick(b.dataset.c); };
-  $("aq-grid").onchange = (e) => {
-    if (e.target.id === "aq-aid") draft.aid = e.target.value;
-    if (e.target.id === "aq-unit") setParams({ a_unit: e.target.value === "1" ? "" : e.target.value }); // 단위는 표시만 바꾸므로 바로 적용
+  $("aq-grid").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "aq-add") { const m = $("aq-menu"); m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); return; }
+    $("aq-menu").hidden = true;
+    if (b.dataset.x) { const k = b.dataset.x; if (k === "aid") draft.aid = ""; else { delete draft.pick[k]; delete draft.like[k]; } apply(draft); return; }
+    if (b.dataset.aid) { draft.aid = b.dataset.aid; apply(draft); return; }
+    if (b.dataset.c) openPick(b.dataset.c);
   };
-  $("aq").onsubmit = (e) => { e.preventDefault(); apply(draft); };
-  $("aq-reset").onclick = () => apply({ gov: [DEF_GOV], uppers: [], all: false, pick: {}, like: {}, aid: "" });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#aq-grid")) { const m = $("aq-menu"); if (m) m.hidden = true; } });
+  $("aq-unit").onchange = (e) => setParams({ a_unit: e.target.value === "1" ? "" : e.target.value }); // 단위는 표시만 바꾸므로 바로 적용
+  $("aq").onsubmit = (e) => e.preventDefault();
+  $("aq-reset").onclick = () => { const d = draftOf(state()); d.pick = {}; d.like = {}; d.aid = ""; apply(d); };  // 지역은 둔다
   // 표 상자를 화면 아래 끝까지: 스크롤은 표 상자 하나만, 가로 스크롤바는 늘 화면 맨 아래
   const fit = () => {
     const w = $("a-wrap"); if (route() !== "book" || !["list", "analysis"].includes(bkMode()) || !w.offsetParent) return;
     const h = Math.max(320, innerHeight - (w.getBoundingClientRect().top + scrollY) - 64); // 카드 안쪽 16 + main 아래 48
     w.style.height = h + "px";
+    const t = $("a-tree");  // PC: 분류 트리 아래 끝을 표 아래 끝에 맞춘다(트리가 길어 페이지가 넘치지 않게)
+    t.style.maxHeight = innerWidth >= 992 ? Math.max(240, w.getBoundingClientRect().top + h - t.getBoundingClientRect().top) + "px" : "";
     const over = document.documentElement.scrollHeight - innerHeight; // 아래 여백 등으로 페이지가 아직 넘치면 그만큼 줄인다
     if (over > 0) w.style.height = Math.max(320, h - over) + "px";
   };
@@ -377,7 +392,7 @@ else (() => {
   };
   $("a-col").onchange = () => setParams({ a_col: $("a-col").value === "fund" ? "" : $("a-col").value });
   $("a-reset").onclick = () => setParams({ a_f: "", a_sort: "", a_page: "" });
-  $("a-csv").onclick = () => { const a = window._ana; if (a) downloadCsv(isList() ? "예산서조회.csv" : "예산서분석.csv", analysisCsv(a.rows, a.dims, a.cols, a.unit)); };
+  $("a-csv").onclick = () => { const a = window._ana; if (a) downloadCsv(isList() ? "세부사업조회.csv" : "산출근거분석.csv", analysisCsv(a.rows, a.dims, a.cols, a.unit)); };
   $("a-table").onkeydown = (e) => { const tr = e.key === "Enter" && e.target.matches("tr[data-b]") && e.target; if (tr && tr.dataset.b !== "") openBiz(+tr.dataset.b); };
   $("a-pager").onclick = (e) => { const p = e.target.dataset.p; if (p) { setParams({ a_page: p === "1" ? "" : p }); $("a-wrap").scrollTop = 0; } };
   $("a-table").onclick = (e) => {
@@ -392,6 +407,138 @@ else (() => {
   };
   $("a-dlg").addEventListener("close", () => { if ($("a-dlg").returnValue === "ok") applyFilter(false); $("a-dlg").returnValue = ""; });
   $("a-dclear").onclick = () => { applyFilter(true); $("a-dlg").close(); };
+
+  // 왼쪽 분류 트리(최대 3단계). 세부사업 조회: 기능별(분야>부문>정책사업), 부서별(부서>정책사업>단위사업). 산출근거 분석: 지역별(광역>자치단체), 과목별(편성목>통계목).
+  // 위 단계 칸은 누르면 펼치고 접기만, 맨 아래 칸은 누르면 그것으로 조건을 정해 조회하고 오른쪽 상세에 보인다. 자료는 /api/tree 한 번(지역은 summary.json).
+  const TREE = { list: { fld: ["fld", "sect", "pbiz"], dept: ["dept", "pbiz", "ubiz"] }, analysis: { area: ["region"], pyeon: ["pyeon", "stmk"] } };
+  const TREE_T = { fld: "기능별", dept: "부서별", area: "지역별", pyeon: "과목별" };
+  const LV_T = { fld: "분야", sect: "부문", pbiz: "정책사업", ubiz: "단위사업", dept: "부서", pyeon: "편성목", stmk: "통계목", upper: "광역", gov: "자치단체" };
+  const tmode = { list: "fld", analysis: "area" }, topen = new Set(), tcache = new Map();
+  let SUMM = null, ttok = 0, tkey = "", troot = null, tmore = false;
+  function tlevels() { const m = TREE[bkMode()]; return m ? m[tmode[bkMode()]] : []; }
+  const tq = () => $("a-tq").value.trim();
+  const ARROW = '<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  const tk = (path) => JSON.stringify(path);
+  // 평평한 행 [값1, 값2, (값3), 금액, 행 수, 세부사업 수] → 칸 { v, label, lv, a, n, nb, code, kids }
+  function nest(rows, dims) {
+    const root = { kids: new Map(), a: 0 };
+    for (const r of rows) {
+      let node = root; root.a += r.amt;
+      r.path.forEach((v, i) => {
+        if (!node.kids.has(v)) node.kids.set(v, { v, label: r.labels ? r.labels[i] : pname(dims[i], v), lv: i, a: 0, n: 0, nb: 0, kids: i < r.path.length - 1 ? new Map() : null, code: i === r.path.length - 1 ? r.code : "" });
+        node = node.kids.get(v); node.a += r.amt; node.n += r.n || 0; node.nb += r.nb || 0;
+      });
+    }
+    return root;
+  }
+  async function tdata(s) {  // 지금 조건(트리 단계 조건은 뺀 것)의 트리 전체
+    const dims = tlevels();
+    if (dims[0] === "region") {
+      SUMM = SUMM || (await (await fetch("data/summary.json")).json());
+      const rows = Object.keys(SUMM.scopes).slice(1).flatMap((u) => SUMM.scopes[u].rows.map((r) => ({ path: [u, r[1]], labels: [u, r[0]], code: r[1], amt: r[6] })));
+      return { root: nest(rows, ["upper", "gov"]), more: false };
+    }
+    const pick = { ...s.pick }, like = { ...s.like };
+    dims.forEach((d) => { delete pick[d]; delete like[d]; });
+    const body = { dims, filters: filtersOf({ ...s, pick, like, upto: null }) }, k = JSON.stringify(body);
+    if (!tcache.has(k)) tcache.set(k, post("/api/tree", body, 40000).then((r) => { if (r.error) throw new Error(r.error); return r; }).catch((e) => { tcache.delete(k); throw e; }));
+    const r = await tcache.get(k);
+    return { root: nest(r.rows.map((x) => ({ path: x.slice(0, dims.length), amt: x[dims.length], n: x[dims.length + 1], nb: x[dims.length + 2] })), dims), more: r.more };
+  }
+  function tselPath(s) {  // 지금 조건에서 고른 맨 아래 칸의 경로(없으면 null)
+    const dims = tlevels();
+    if (dims[0] === "region") {
+      if (s.gov.length !== 1 || s.uppers.length || s.all) return null;
+      const l = B.lafs.find((x) => x[0] === s.gov[0]); return l ? [l[1], l[0]] : null;
+    }
+    const p = dims.map((d) => ((s.pick[d] || []).length === 1 ? s.pick[d][0] : null));
+    return p.every((v) => v != null) ? p : null;
+  }
+  function tnodeHtml(node, path, s, q, sel) {
+    const p = [...path, node.v], key = tk(p), leaf = !node.kids, lv = p.length;
+    const hit = (n) => n.label.includes(q) || (n.kids && [...n.kids.values()].some(hit));
+    if (q && !hit(node)) return "";
+    const open = !leaf && (!!q || topen.has(key));
+    const name = q ? esc(node.label).split(esc(q)).join(`<mark>${esc(q)}</mark>`) : esc(node.label);
+    const on = leaf && sel === key, cnt = node.nb ? `, 세부사업 ${node.nb.toLocaleString("ko-KR")}개` : "";
+    const kids = open ? [...node.kids.values()].map((k) => tnodeHtml(k, p, s, q, sel)).join("") : "";
+    return `<li class="${open ? "open" : ""}"><button type="button" class="node${on ? " sel" : ""}" data-k="${esc(key)}" role="treeitem" aria-level="${lv}" ${leaf ? `aria-selected="${on}"` : `aria-expanded="${open}"`}>` +
+      `${leaf ? '<span class="arrow"></span>' : ARROW}<span class="name">${name}</span><span class="ta" title="${esc(won(node.a) + cnt)}">${short(node.a)}</span></button>` +
+      (leaf ? "" : `<div class="kids"><ul role="group">${kids}</ul></div>`) + "</li>";
+  }
+  function tdraw() {
+    const s = state(), q = tq(), sp = tselPath(s), sel = sp ? tk(sp) : "";
+    if (sp) sp.slice(0, -1).forEach((_, i) => topen.add(tk(sp.slice(0, i + 1))));  // 고른 칸의 위 단계는 펼쳐 둔다
+    const html = troot ? [...troot.kids.values()].map((n) => tnodeHtml(n, [], s, q, sel)).join("") : "";
+    $("a-tbody").innerHTML = `<ul class="tree" role="tree">${html || '<li class="empty">일치하는 항목이 없습니다</li>'}</ul>` + (tmore ? '<div class="m">금액 큰 2만 개만 보입니다. 지역을 좁혀 주세요.</div>' : "");
+    tdetail(s, sp);
+    requestAnimationFrame(fit);
+  }
+  function tfind(path) { let n = troot; for (const v of path) { n = n && n.kids && n.kids.get(v); } return n; }
+  function tdetail(s, sp) {  // 오른쪽 상세: 고른 칸의 제목, 경로, 단계, 금액
+    const box = $("a-detail"), dims = tlevels(), n = sp && troot && tfind(sp);
+    if (!n) { box.hidden = true; return; }
+    const lvs = dims[0] === "region" ? ["upper", "gov"] : dims, crumbs = sp.map((_, i) => tfind(sp.slice(0, i + 1)).label);
+    const share = troot.a ? ` 분류 전체의 ${pct(n.a / troot.a)}입니다.` : "";
+    box.innerHTML = `<ol class="crumb" aria-label="경로">${crumbs.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>` +
+      `<div class="dt"><h3>${esc(n.label)}</h3><span class="badge">${LV_T[lvs[lvs.length - 1]]}</span>${dims[0] === "region" ? "" : '<button type="button" class="chip" id="a-tclear">선택 해제</button>'}</div>` +
+      `<p class="m">최종예산 ${short(n.a)}원${n.nb ? `, 세부사업 ${n.nb.toLocaleString("ko-KR")}개` : ""}.${share}</p>`;
+    box.hidden = false;
+  }
+  async function drawTree(force) {
+    const m = bkMode(), s = state();
+    if (!TREE[m]) return;
+    const k = JSON.stringify([m, tmode[m], tlevels()[0] === "region" ? "" : (() => { const p = { ...s.pick }, l = { ...s.like }; tlevels().forEach((d) => { delete p[d]; delete l[d]; }); return filtersOf({ ...s, pick: p, like: l }); })()]);
+    $("a-tmodes").innerHTML = Object.keys(TREE[m]).map((t) => `<button type="button" class="chip${tmode[m] === t ? " on" : ""}" data-tm="${t}">${TREE_T[t]}</button>`).join("");
+    if (!force && k === tkey && troot) { tdraw(); return; }  // 자료는 같고 고른 칸만 바뀜
+    tkey = k; const my = ++ttok;
+    $("a-tbody").innerHTML = '<div class="m">불러오는 중…</div>';
+    try { const d = await tdata(s); if (my !== ttok) return; troot = d.root; tmore = d.more; }
+    catch (e) { if (my === ttok) { troot = null; $("a-tbody").innerHTML = `<div class="m">${esc(e.message)}</div>`; $("a-detail").hidden = true; } return; }
+    tdraw();
+  }
+  function ttoggle(li, on) {  // 다시 그리지 않고 class 만 바꿔 펼침 움직임이 보이게
+    const b = li.querySelector(":scope > .node"), key = b.dataset.k, kids = li.querySelector(":scope > .kids > ul");
+    if (on && !kids.children.length) { const node = tfind(JSON.parse(key)), s = state(), sp = tselPath(s); kids.innerHTML = [...node.kids.values()].map((n) => tnodeHtml(n, JSON.parse(key), s, "", sp ? tk(sp) : "")).join(""); }
+    li.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on));
+    on ? topen.add(key) : topen.delete(key);
+  }
+  $("a-tree").addEventListener("toggle", () => requestAnimationFrame(fit));
+  $("a-tq").oninput = () => { if (troot) tdraw(); };
+  $("a-topen").onclick = () => {  // 전체 펼치기: 위 단계 칸을 모두 연다
+    const walk = (n, p) => { if (!n.kids) return; if (p.length) topen.add(tk(p)); n.kids.forEach((k) => walk(k, [...p, k.v])); };
+    if (troot) { walk(troot, []); tdraw(); }
+  };
+  $("a-tclose").onclick = () => { topen.clear(); if (troot) tdraw(); };
+  $("a-detail").onclick = (e) => {
+    if (e.target.id !== "a-tclear") return;
+    const d = draftOf(state()); tlevels().forEach((x) => { delete d.pick[x]; delete d.like[x]; }); apply(d);
+  };
+  $("a-tree").onclick = (e) => {
+    const m = bkMode(), b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tm) { tmode[m] = b.dataset.tm; topen.clear(); $("a-tq").value = ""; troot = null; tkey = ""; render(); return; }
+    if (!b.dataset.k) return;
+    const p = JSON.parse(b.dataset.k), node = tfind(p); if (!node) return;
+    if (node.kids) { ttoggle(b.parentElement, !b.parentElement.classList.contains("open")); return; }
+    const s = state(), d = draftOf(s), dims = tlevels(), sp = tselPath(s);
+    if (dims[0] === "region") { d.all = false; d.uppers = []; d.gov = [node.code]; }
+    else {
+      dims.forEach((x) => { delete d.pick[x]; delete d.like[x]; });
+      if (!(sp && tk(sp) === b.dataset.k)) p.forEach((v, i) => (d.pick[dims[i]] = [v]));  // 고른 칸을 다시 누르면 해제
+    }
+    apply(d);
+  };
+  $("a-tbody").addEventListener("keydown", (e) => {  // 위아래 이동, 오른쪽 펼치기, 왼쪽 접기
+    const nodes = [...$("a-tbody").querySelectorAll(".node")].filter((x) => x.offsetParent && !x.closest("li:not(.open) > .kids")), i = nodes.indexOf(document.activeElement);
+    if (i < 0) return;
+    const b = nodes[i], li = b.parentElement, parent = !!li.querySelector(":scope > .kids");
+    if (e.key === "ArrowDown") nodes[Math.min(i + 1, nodes.length - 1)].focus();
+    else if (e.key === "ArrowUp") nodes[Math.max(i - 1, 0)].focus();
+    else if (e.key === "ArrowRight" && parent && !li.classList.contains("open")) ttoggle(li, true);
+    else if (e.key === "ArrowLeft" && parent && li.classList.contains("open")) ttoggle(li, false);
+    else return;
+    e.preventDefault();
+  });
   window.addEventListener("hashchange", render);
   render();
 })();

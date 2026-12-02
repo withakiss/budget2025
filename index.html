@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.dataset.tab = location.hash.slice(1).split("?")[0] || "home";</script>
 <title>지방재정 세출예산 분석</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -116,7 +117,7 @@ pre.calc { white-space: pre-wrap; font: 13px/1.5 Pretendard, Arial, sans-serif; 
 tr.click { cursor: pointer; } tr.click:hover td { background: #f6f6fb; }
 #e-crumbs { font-size: 14px; margin: 4px 0 10px; } #e-crumbs a { color: var(--blue-d); text-decoration: none; }
 #err { display: none; } #err.show { display: block; background: #fff3e0; color: #5c3a10; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
-@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: minmax(0, 1fr); } header, main { padding-left: 16px; padding-right: 16px; } }
 
 #bq .main { display: flex; flex-wrap: wrap; gap: 8px; }
 #bq .main select, #bq .main input, #bq .main button { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; }
@@ -212,7 +213,8 @@ input:not([type=checkbox]):not([type=radio]), select, .btn, button.reset, .chip,
 .qgrid .fsel.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 #aq { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
 .qgrid label { color: var(--fg); font-weight: 600; }
-.card.task .ex button { border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--primary); min-height: 32px; }
+.card.task .ex a { display: inline-flex; align-items: center; font-size: 13px; padding: 4px 10px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--primary); min-height: 32px; text-decoration: none; white-space: nowrap; }
+.card.task .ex a:hover { background: var(--soft); } .card.task .m { font-size: 12px; margin-top: 2px; }
 /* 표: 머리 띠, 숫자 tabular */
 th { background: var(--th); color: var(--fg); font-weight: 600; } th, td { border-color: var(--line); }
 td.num, td.n { font-variant-numeric: tabular-nums; }
@@ -220,6 +222,50 @@ td, th { word-break: keep-all; overflow-wrap: anywhere; }  /* 한글 이름이 �
 .answer { background: var(--soft); border-left: 4px solid var(--primary); border-radius: 0; color: var(--fg); font-weight: 600; }
 .note, details, #home-sum { color: var(--muted); }
 tr.base td, .sizes .box.total { background: var(--soft); }
+/* 좁은 화면, 큰 글자: 버튼과 이름표 글자는 한 줄로, 넘치면 다음 줄로 (2026-12-02) */
+.btn, button.reset, .chip, nav button, .row > label, .tools > label, span.w { white-space: nowrap; }
+.qbtn, #ho-f, #p-form, .hrow { flex-wrap: wrap; }
+#ho-f label { flex: 1 1 240px; } #ho-f label input, #ho-f label select { flex: 1; min-width: 0; }
+#p-form #p-q { flex: 1 1 100%; } #p-form label { flex: 1 1 160px; display: inline-flex; gap: 6px; align-items: center; } #p-form label select { flex: 1; min-width: 0; }
+#ai-url { overflow-wrap: anywhere; } canvas { max-width: 100%; }
+.card.ov { margin-bottom: 16px; } #o-table td:first-child, #o-biz td:nth-child(2) { white-space: nowrap; } #o-biz td:nth-child(3), #o-biz td:nth-child(4) { min-width: 150px; } .ov-head { margin-bottom: 16px; } .ov-head .hrow label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+/* 새로고침 때 홈 검색창, 홈 화면이 다른 탭에서 잠깐 보이지 않게(스크립트·자료를 받기 전) */
+html:not([data-tab="home"]) #q-form, html:not([data-tab="home"]) section[data-tab="home"] { display: none; } .grid2 > *, .kpis > * { min-width: 0; }
+@media (max-width: 640px) {
+  nav { flex-wrap: wrap; overflow: visible; } nav a { padding: 8px 10px; }
+  #a-table th.sum, #a-table td.sum { position: static; box-shadow: none; }
+}
+/* 왼쪽 분류 트리(280px, 최대 3단계): 연결선, 부드러운 펼침(화살표 회전), 둥근 모서리, 맨 아래 칸 선택 표시. 992px 아래에서는 위로 접는다 */
+.awrap2 { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+#a-tree { border: 1px solid var(--line); border-radius: 8px; padding: 10px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; font-size: 13px; background: var(--surface); }
+#a-tree summary { font-weight: 600; cursor: pointer; padding: 2px 0 6px; }
+#a-tree .tmodes, #a-tree .ttools { display: flex; gap: 6px; margin: 6px 0; } #a-tree .ttools .chip { flex: 1; } #a-tq { width: 100%; border-radius: 8px; }
+#a-tbody .tree, #a-tbody .tree ul { list-style: none; margin: 0; padding: 0; }
+#a-tbody .tree ul { margin-left: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
+#a-tbody .tree li { position: relative; } #a-tbody .tree ul > li::before { content: ""; position: absolute; left: -10px; top: 16px; width: 8px; border-top: 1px solid var(--line); }
+#a-tree .node { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+#a-tree .node:hover { background: var(--soft); } #a-tree .node:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+#a-tree .node.sel { background: var(--primary); color: var(--primary-fg); } #a-tree .node.sel .ta { color: var(--primary-fg); }
+#a-tree .arrow { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform .2s ease; } #a-tree li.open > .node .arrow { transform: rotate(90deg); }
+#a-tree .name { flex: 1; min-width: 0; overflow-wrap: anywhere; } #a-tree .ta { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#a-tree .kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s ease; } #a-tree li.open > .kids { grid-template-rows: 1fr; } #a-tree .kids > ul { overflow: hidden; }
+#a-tree mark { background: #ffe8a3; color: inherit; border-radius: 2px; } #a-tree .empty { padding: 16px 4px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { #a-tree .kids, #a-tree .arrow { transition: none; } }
+.adetail { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; background: var(--surface); }
+.adetail .crumb { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; padding: 0; list-style: none; font-size: 12px; color: var(--muted); } .adetail .crumb li + li::before { content: "›"; margin-right: 4px; }
+.adetail .dt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .adetail h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.adetail .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--primary); background: var(--soft); } .adetail .dt .chip { margin-left: auto; }
+.adetail p { margin: 6px 0 0; }
+@media (max-width: 991px) { .awrap2 { grid-template-columns: minmax(0, 1fr); } #a-tree { position: static; max-height: 60vh; } }
+/* 조회 조건: 고른 조건만 꼬리표로, 나머지는 '조건 추가'에서 고른다(넣고 빼면 바로 조회) */
+.qbar { flex: 1 1 420px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; position: relative; }
+.qchip { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--primary); border-radius: 4px; background: var(--soft); color: var(--primary); font-size: 13px; min-height: 32px; }
+button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.qchip .qv, .qchip .qx { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 30px; }
+.qchip .qv { padding: 0 4px 0 10px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .qchip .qx { padding: 0 8px 0 4px; }
+.qmenu { position: absolute; top: 100%; left: 0; z-index: 5; margin-top: 4px; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 8px 24px rgba(11,12,12,.18); }
+.qmenu button { text-align: left; border: 0; background: none; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--fg); cursor: pointer; border-radius: 4px; } .qmenu button:hover { background: var(--soft); }
+.qbtn .unit { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; } .qbtn .unit select { height: 30px; width: auto; min-width: 0; }
 </style>
 </head>
 <body>
@@ -232,9 +278,10 @@ tr.base td, .sizes .box.total { background: var(--soft); }
     <div id="q-sug" role="listbox" hidden></div>
   </form>
   <nav>
+    <a href="#overview" data-tab="overview">개요</a>
     <a href="#howothers" data-tab="howothers">통계목 검색</a>
-    <a href="#book?bk=list" data-tab="book" data-mode="list,search">예산서 조회</a>
-    <a href="#book?bk=analysis" data-tab="book" data-mode="analysis">예산서 분석</a>
+    <a href="#book?bk=list" data-tab="book" data-mode="list,search">세부사업 조회</a>
+    <a href="#book?bk=analysis" data-tab="book" data-mode="analysis">산출근거 분석</a>
     <a href="#cases" data-tab="cases">유사사업 검색</a>
     <a href="#unit" data-tab="unit">단가 검색</a>
     <a href="#compare" data-tab="compare">비교</a>
@@ -244,7 +291,7 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 </header>
 <main>
   <div id="err"></div>
-  <div class="filters">
+  <div class="filters" hidden>
     <label>광역<select id="f-upper"><option value="">전체</option></select></label>
     <label>유형<select id="f-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
     <label>회계<select id="f-acct"><option value="">전체</option><option>일반회계</option><option>기타특별회계</option><option>공기업특별회계</option><option>기금</option></select></label>
@@ -255,37 +302,42 @@ tr.base td, .sizes .box.total { background: var(--soft); }
   <div class="content">
   <section data-tab="home">
   <div class="home">
-    <h2>예산서에서 무엇을 찾으세요?</h2>
+    <h2>다른 실무자들은 이런 것을 묻습니다</h2>
+    <p class="m">실무자 카페에 자주 올라오는 예산서 질문입니다. 누르면 전국 자치단체 예산서로 바로 찾아봅니다.</p>
     <div class="cards" id="home-cards">
-      <div class="card task"><a href="#howothers" class="t">통계목 검색</a><div class="ex"><button type="button" data-task="howothers" data-q="행사 보험료">행사 보험료</button><button type="button" data-task="howothers" data-q="TV 수신료">TV 수신료</button><button type="button" data-task="howothers" data-q="학습동아리">학습동아리</button></div></div>
-      <div class="card task"><a href="#book" class="t">예산서 조회</a><div class="ex"><button type="button" data-task="book" data-q="">다른 시군 예산서</button><button type="button" data-task="book" data-q="경로당">세부사업명 경로당</button><button type="button" data-task="book" data-q="">합본 예산서 xlsx</button></div></div>
-      <div class="card task"><a href="#cases" class="t">유사사업 검색</a><div class="ex"><button type="button" data-task="cases" data-q="청년 월세 지원">청년 월세 지원</button><button type="button" data-task="cases" data-q="산불 감시 드론">산불 감시 드론</button></div></div>
-      <div class="card task"><a href="#unit" class="t">단가 검색</a><div class="ex"><button type="button" data-task="unit" data-q="강사료">강사료</button><button type="button" data-task="unit" data-q="위원회 수당">위원회 수당</button><button type="button" data-task="unit" data-q="기념품">기념품</button></div></div>
-      <div class="card task"><a href="#compare" class="t">비교</a><div class="ex"><button type="button" data-task="compare" data-q="">유사단체 1인당</button><button type="button" data-task="compare" data-q="">차수별 변화</button></div></div>
-      <div class="card task"><a href="#terms" class="t">예산서 용어</a><div class="ex"><button type="button" data-task="terms" data-q="△">△ 표시</button><button type="button" data-task="terms" data-q="기·도·시">기·도·시</button><button type="button" data-task="terms" data-q="간주">간주</button></div></div>
+      <div class="card task"><a class="t" href="#howothers">이 경비는 어느 통계목으로 편성하나요?</a><div class="m">통계목 검색</div><div class="ex"><a href="#howothers?h_q=%EB%8B%A4%EA%B3%BC">간담회 다과</a><a href="#howothers?h_q=%EC%83%9D%EC%88%98">생수</a><a href="#howothers?h_q=%ED%96%89%EC%82%AC+%EB%B3%B4%ED%97%98%EB%A3%8C">행사 보험료</a><a href="#howothers?h_q=TV+%EC%88%98%EC%8B%A0%EB%A3%8C">TV 수신료</a><a href="#howothers?h_q=%ED%95%99%EC%8A%B5%EB%8F%99%EC%95%84%EB%A6%AC">학습동아리</a><a href="#howothers?h_q=%EC%9B%8C%ED%81%AC%EC%88%8D">워크숍</a><a href="#howothers?h_q=%ED%99%8D%EB%B3%B4%EC%98%81%EC%83%81">홍보영상</a><a href="#howothers?h_q=%EB%82%98%EB%9D%BC%EC%9E%A5%ED%84%B0+%EC%88%98%EC%88%98%EB%A3%8C">나라장터 수수료</a><a href="#howothers?h_q=%EB%B2%84%EC%8A%A4+%EC%9E%84%EC%B0%A8%EB%A3%8C">버스 임차료</a><a href="#howothers?h_q=%EB%B3%B4%EC%A1%B0%EA%B8%88+%EC%8B%AC%EC%82%AC">보조금 심사</a><a href="#howothers?h_q=%EC%9E%90%EB%AC%B8%EB%A3%8C">자문료</a></div></div>
+      <div class="card task"><a class="t" href="#unit">단가는 얼마로 잡나요?</a><div class="m">단가 검색</div><div class="ex"><a href="#unit?u_q=%EA%B0%95%EC%82%AC%EB%A3%8C">강사료</a><a href="#unit?u_q=%EC%9C%84%EC%9B%90%ED%9A%8C+%EC%88%98%EB%8B%B9">위원회 수당</a><a href="#unit?u_q=%EA%B8%B0%EB%85%90%ED%92%88">기념품</a><a href="#unit?u_q=%EA%B8%89%EC%8B%9D%EB%B9%84">급식비</a><a href="#unit?u_q=%EA%B5%AD%EC%99%B8%EC%97%AC%EB%B9%84">국외여비</a><a href="#unit?u_q=%EC%8B%AC%EC%82%AC%EC%88%98%EB%8B%B9">심사수당</a><a href="#unit?u_q=%ED%86%B5%EC%9E%A5+%ED%99%9C%EB%8F%99">통장 활동</a><a href="#unit?u_q=%EA%B2%BD%EB%A1%9C%EB%8B%B9+%EB%83%89%EB%82%9C%EB%B0%A9%EB%B9%84">경로당 냉난방비</a></div></div>
+      <div class="card task"><a class="t" href="#howothers">인건비와 수당은 어떻게 편성하나요?</a><div class="m">통계목 검색</div><div class="ex"><a href="#howothers?h_q=4%EB%8C%80%EB%B3%B4%ED%97%98">기간제 4대보험</a><a href="#howothers?h_q=%ED%94%BC%EB%B3%B5%EB%B9%84">공무직 피복비</a><a href="#howothers?h_q=%ED%87%B4%EC%A7%81%EC%A0%81%EB%A6%BD%EA%B8%88">퇴직적립금</a><a href="#unit?u_q=%EB%A9%B4%EC%A0%91">면접위원 수당</a><a href="#howothers?h_q=%EC%8B%9C%EA%B0%84%EC%99%B8%EA%B7%BC%EB%AC%B4%EC%88%98%EB%8B%B9">시간외근무수당</a><a href="#howothers?h_q=%EC%B2%AD%EC%9B%90%EA%B2%BD%EC%B0%B0">청원경찰 보수</a></div></div>
+      <div class="card task"><a class="t" href="#book?bk=list">다른 자치단체 예산서를 보고 싶어요</a><div class="m">세부사업 조회</div><div class="ex"><a href="#book?bk=list&amp;a_gov=4112000">성남시 예산서</a><a href="#book?bk=list&amp;a_gov=4672000">곡성군 예산서</a><a href="#book?bk=list&amp;a_gov=1100000&amp;a_p=%7B%22dgr%22%3A%5B%22%EB%B3%B8%EC%98%88%EC%82%B0%22%5D%7D">본예산만 보기</a><a href="#book?bk=list&amp;a_all=1&amp;a_l=%7B%22biz%22%3A%22%EA%B2%BD%EB%A1%9C%EB%8B%B9%22%7D">경로당 사업 전국 목록</a><a href="#book?bk=list&amp;a_gov=4111000&amp;a_l=%7B%22dept%22%3A%22%EB%B3%B5%EC%A7%80%22%7D">복지 부서 사업만</a><a href="#book?bk=list&amp;a_gov=4211000">합본 예산서 xlsx 받기</a></div></div>
+      <div class="card task"><a class="t" href="#terms">예산서 표시는 무슨 뜻인가요?</a><div class="m">예산서 용어</div><div class="ex"><a href="#terms?t_q=%E2%96%B3">△ 표시</a><a href="#terms?t_q=%EA%B8%B0%C2%B7%EB%8F%84%C2%B7%EC%8B%9C">기·도·시</a><a href="#terms?t_q=%EB%B6%80%EA%B8%B0">동그라미 부기</a><a href="#terms?t_q=%EC%9E%91%EB%8C%80%EA%B8%B0">작대기 ―</a><a href="#terms?t_q=%EA%B2%BD%EC%A0%95">경정</a><a href="#terms?t_q=%EC%84%B1%EB%A6%BD%EC%A0%84">성립전</a><a href="#terms?t_q=%EA%B0%84%EC%A3%BC">간주</a><a href="#terms?t_q=%ED%95%A9%EB%B3%B8">합본 예산서</a><a href="#terms?t_q=%EC%88%9C%EA%B3%84">총계와 순계</a><a href="#terms?t_q=%EC%98%88%EC%82%B0%ED%98%84%EC%95%A1">예산현액</a></div></div>
+      <div class="card task"><a class="t" href="#overview">추경으로 무엇이 얼마나 바뀌었나요?</a><div class="m">개요와 비교</div><div class="ex"><a href="#overview">시도별 추경 증가율</a><a href="#overview?o_upper=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C">서울 자치구별 변경분</a><a href="#compare?s_gov=4111000">수원시 차수별 변화</a><a href="#book?bk=analysis&amp;a_gov=1100000&amp;a_p=%7B%22dgr%22%3A%5B%22%EC%B6%94%EA%B2%BD1%ED%9A%8C%22%5D%7D&amp;a_dims=biz%2Cdgr%2Cstmk">서울 본청 추경 사업</a></div></div>
+      <div class="card task"><a class="t" href="#overview">국비, 도비, 시군비는 어떻게 나뉘나요?</a><div class="m">개요와 분석</div><div class="ex"><a href="#overview">시도별 보조사업 비중</a><a href="#overview?o_upper=%EA%B2%BD%EA%B8%B0%EB%8F%84">경기도 재원 구성</a><a href="#book?bk=analysis&amp;a_gov=4111000&amp;a_l=%7B%22biz%22%3A%22%EA%B2%BD%EB%A1%9C%EB%8B%B9%22%7D&amp;a_dims=biz%2Cstmk">경로당 사업 재원 나누기</a><a href="#compare?s_gov=4515000">남원시 재원 비교</a></div></div>
+      <div class="card task"><a class="t" href="#cases">비슷한 사업을 한 자치단체가 있나요?</a><div class="m">유사사업 검색</div><div class="ex"><a href="#cases?c_q=%EC%B2%AD%EB%85%84+%EC%9B%94%EC%84%B8+%EC%A7%80%EC%9B%90">청년 월세 지원</a><a href="#cases?c_q=%EC%82%B0%EB%B6%88+%EA%B0%90%EC%8B%9C+%EB%93%9C%EB%A1%A0">산불 감시 드론</a><a href="#cases?c_q=%EC%99%B8%EA%B5%AD%EC%9D%B8+%EA%B3%84%EC%A0%88%EA%B7%BC%EB%A1%9C%EC%9E%90">외국인 계절근로자</a><a href="#cases?c_q=%EC%B6%9C%EC%82%B0+%EC%9E%A5%EB%A0%A4%EA%B8%88">출산 장려금</a><a href="#cases?c_q=%EC%A3%BC%EB%AF%BC%EC%9E%90%EC%B9%98+%ED%99%9C%EC%84%B1%ED%99%94">주민자치 활성화</a><a href="#cases?c_q=%EB%B0%98%EB%A0%A4%EB%8F%99%EB%AC%BC+%EB%86%80%EC%9D%B4%ED%84%B0">반려동물 놀이터</a><a href="#cases?c_q=%EC%96%B4%EB%A5%B4%EC%8B%A0+%EB%AC%B4%EB%A3%8C+%EA%B8%89%EC%8B%9D">어르신 무료 급식</a></div></div>
+      <div class="card task"><a class="t" href="#overview">우리 예산 규모를 다른 자치단체와 비교하면?</a><div class="m">개요와 비교</div><div class="ex"><a href="#overview">전국 개요</a><a href="#compare?s_gov=4672000">유사단체 1인당</a><a href="#overview">시도별 사회복지 비중</a><a href="#compare?s_gov=4211000">춘천시 요약</a></div></div>
     </div>
     <p class="m" id="home-sum"></p>
   </div>
-  <details id="home-more"><summary>전국 현황 차트 및 자치단체별 표</summary>
-  <section class="kpis">
-    <div class="card kpi"><div class="k">당초예산</div><div class="v" id="k-bon">-</div><div class="s" id="k-bon-s">-</div></div>
-    <div class="card kpi"><div class="k">최종예산</div><div class="v" id="k-fin">-</div><div class="s" id="k-fin-s">-</div></div>
-    <div class="card kpi"><div class="k">추경 증감률</div><div class="v" id="k-chg">-</div><div class="s" id="k-chg-s">-</div></div>
-    <div class="card kpi"><div class="k">결산집행률</div><div class="v" id="k-exe">-</div><div class="s" id="k-exe-s">-</div></div>
   </section>
-  <section class="grid2">
-    <div class="card"><h2 id="t-scale">시도별 최종예산 (유형별)</h2><div class="chartbox"><canvas id="c-scale" role="img" aria-label="시도별 최종예산 가로 막대그래프. 정확한 값은 아래 자치단체별 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
-    <div class="card"><h2>분야별 최종예산 비중</h2><div class="chartbox"><canvas id="c-field" role="img" aria-label="분야별 최종예산 비중 가로 막대그래프. 정확한 비중은 아래 시도별 분야 비중 표에 있습니다."></canvas></div><div class="empty">해당 자치단체 없음</div></div>
-  </section>
-  <section class="card" style="margin-bottom:16px">
-    <h2>시도별 분야 비중</h2>
-    <div class="scroll"><table class="heat" id="heat"></table></div>
-  </section>
-  <section class="card">
-    <div class="hrow"><h2 id="t-table">자치단체별</h2><button type="button" class="chip" id="laf-csv">CSV</button></div>
-    <div class="scroll"><table id="laf"></table></div>
-  </section>
-  </details>
+  <section data-tab="overview" hidden>
+  <div class="card ov-head">
+    <div class="hrow"><h2 id="o-title">2025 전국 세출예산 개요</h2><label>범위 <select id="o-upper"><option value="">전국</option></select></label></div>
+    <p id="o-lede" class="m"></p>
+  </div>
+  <div class="kpis" id="o-kpis"></div>
+  <div class="card ov"><h2 id="o-t-rows">시도별 최종예산과 연중 변경분</h2><div class="chartbox"><canvas id="o-rows" role="img" aria-label="기관별 최종예산 누적 가로 막대그래프. 정확한 값은 아래 비교표에 있습니다."></canvas></div></div>
+  <div class="grid2">
+    <div class="card ov"><h2>분야별</h2><div class="chartbox"><canvas id="o-field" role="img" aria-label="분야별 최종예산 가로 막대그래프"></canvas></div></div>
+    <div class="card ov"><h2>재원별</h2><div class="chartbox"><canvas id="o-fund" role="img" aria-label="재원별 최종예산 가로 막대그래프"></canvas></div></div>
+  </div>
+  <div class="card ov"><h2>통계목 상위 15개</h2><div class="chartbox"><canvas id="o-stat" role="img" aria-label="통계목 상위 15개 최종예산 가로 막대그래프"></canvas></div></div>
+  <div class="card ov"><div class="hrow"><h2 id="o-t-table">시도별 비교</h2><button type="button" class="chip" id="o-csv">CSV</button></div>
+    <p class="m">변경률은 본예산 대비 최종의 증감 비율이며 20% 이상은 빨간색입니다.</p>
+    <div class="scroll"><table id="o-table"></table></div></div>
+  <div class="card ov"><h2>세부사업 상위 15개</h2>
+    <p class="m">전출금, 예탁금, 예치금, 상환금(통계목 6, 7로 시작)과 조정교부금, 재원조정 사업은 뺐습니다.</p>
+    <div class="scroll"><table id="o-biz"></table></div></div>
+  <details class="card ov"><summary>집계 기준</summary>
+    <p class="m">산출근거 1단계 금액만 더했습니다. 본예산 행은 예산액, 이후 차수 행은 증감액이므로 모두 더하면 최종예산입니다. 총계 기준이라 시도에서 시군구로 넘긴 재원과 회계 간 전출금이 양쪽에 모두 잡힙니다. 보조사업 비중은 산출근거의 보조 구분 금액, 결산집행률은 지방재정365 결산을 최종예산으로 나눈 값입니다.</p></details>
   </section>
   <section data-tab="howothers" class="card" hidden>
     <h2 data-term="편성목">통계목 검색</h2>
@@ -412,10 +464,20 @@ tr.base td, .sizes .box.total { background: var(--soft); }
       <button type="button" class="btn" id="b-csv-sum">요약 CSV</button><button type="button" class="btn" id="b-csv-lines">산출근거 CSV</button><button type="button" class="btn" id="b-clear">선택 해제</button></div>
   </section>
   <section data-bk="list analysis" class="card asec">
-    <h2 id="a-title">예산서 분석</h2>
-    <form id="aq" role="search" aria-label="예산서 분석 조건">
-      <div class="qgrid" id="aq-grid"></div>
-      <div class="qbtn"><button type="button" class="btn" id="aq-reset">초기화</button><button type="submit" class="btn go">조회</button><button type="button" class="btn" id="a-csv">CSV</button><button type="button" class="btn" id="bk-xlsx">합본 예산서(xlsx)</button></div>
+    <h2 id="a-title">산출근거 분석</h2>
+    <p class="m" data-bk="analysis">항목 설정에서 통계목, 차수, 재원별로 묶고 나눠 볼 수 있습니다.</p>
+    <div class="awrap2">
+    <details id="a-tree"><summary>분류</summary>
+      <div class="tmodes" id="a-tmodes"></div>
+      <input type="search" id="a-tq" placeholder="이름 찾기" aria-label="분류에서 이름 찾기">
+      <div class="ttools"><button type="button" class="chip" id="a-topen">전체 펼치기</button><button type="button" class="chip" id="a-tclose">전체 접기</button></div>
+      <div id="a-tbody"></div>
+    </details>
+    <div class="amain">
+    <div class="adetail" id="a-detail" hidden aria-live="polite"></div>
+    <form id="aq" role="search" aria-label="산출근거 분석 조건">
+      <div class="qbar" id="aq-grid"></div>
+      <div class="qbtn"><button type="button" class="btn" id="aq-reset" hidden>조건 지우기</button><label class="unit">단위 <select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label><button type="button" class="btn" id="a-csv">CSV</button><button type="button" class="btn" id="bk-xlsx">합본 예산서(xlsx)</button></div>
       <div class="m" id="bk-msg" role="status"></div>
     </form>
     <div class="row arow"><span class="m" id="a-head" role="status"></span><span id="a-pager"></span>
@@ -424,7 +486,8 @@ tr.base td, .sizes .box.total { background: var(--soft); }
       <div class="row">행 <span id="a-dims"></span></div>
       <div class="row"><label>열 <select id="a-col"></select></label><button type="button" class="chip" id="a-reset">필터·정렬 초기화</button></div>
     </div>
-    <div class="scroll" id="a-wrap" tabindex="0" aria-label="예산서 분석 표"><table id="a-table"></table></div>
+    <div class="scroll" id="a-wrap" tabindex="0" aria-label="산출근거 분석 표"><table id="a-table"></table></div>
+    </div></div>
     <dialog id="a-pick" aria-labelledby="a-pick-t">
       <form method="dialog" id="a-pform">
         <h3 id="a-pick-t"></h3>
@@ -447,7 +510,7 @@ tr.base td, .sizes .box.total { background: var(--soft); }
   <section data-tab="unit" class="card" hidden>
     <h2>단가 검색</h2>
     <form class="tools" id="u-form">
-      <label>검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;min-width:280px"></label>
+      <label style="flex:1 1 240px">검색어<input id="u-q" maxlength="100" placeholder="예: 경로당 냉난방비, 강사료, 통장 활동" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid rgba(0,0,0,.2);border-radius:4px;width:100%;min-width:0"></label>
       <label>유형<select id="u-type"><option value="">전체</option><option>광역</option><option>시</option><option>군</option><option>구</option></select></label>
       <button type="submit" class="btn">찾기</button>
       <button type="button" class="btn csv" id="u-csv">CSV</button>
@@ -531,9 +594,10 @@ tr.base td, .sizes .box.total { background: var(--soft); }
       <li>산출근거 1단계 행에서 경비 키워드(띄어쓰기 무시)가 들어 있는 행을 찾아, 통계목별로 편성한 자치단체 수와 비율을 집계합니다.</li>
       <li>편성 현황이며 적정성은 지방자치단체 예산편성 운영기준에 따릅니다. 같은 키워드라도 대상에 따라 과목이 다를 수 있습니다.</li>
     </ul>
-    <h3>예산서 조회</h3>
+    <h3>세부사업 조회와 산출근거 분석</h3>
     <ul>
-      <li>조회 방식은 3가지입니다. 예산서(사업 계층 목록), 검색(키워드, 의미), 분석(행 단위 피벗)입니다.</li>
+      <li>세부사업 조회는 한 행이 세부사업 하나입니다. 시도 전체도 한 번에 볼 수 있습니다.</li>
+      <li>산출근거 분석은 한 행이 산출근거 1단계 하나입니다. 차수, 자체와 보조, 편성목, 통계목으로 묶고 재원별로 나눠 봅니다.</li>
       <li>키워드 검색은 사업명이나 산출근거에 검색어가 들어 있는 사업을 찾고, 띄어쓰기는 무시합니다. 의미 검색은 뜻이 비슷한 사업을 관련도 순으로 최대 500건 찾습니다.</li>
       <li>차수는 n차 추경까지 선택할 수 있습니다. 자치단체마다 그 단체의 n번째 추경 확정일까지의 모든 차수를 합산합니다. 예산서 목록은 최종 기준입니다.</li>
       <li>합본 예산서(xlsx)는 선택한 자치단체 1개를 인쇄 예산서 양식(사업 계층, 통계목, 산출근거, 기정액, 증감액, 계, 단위 천원)으로 만듭니다.</li>
@@ -575,5 +639,6 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 <script src="cases.js"></script>
 <script src="budget.js"></script>
 <script src="analysis.js"></script>
+<script src="summary.js"></script>
 </body>
 </html>

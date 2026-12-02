@@ -1,5 +1,5 @@
-// 공통 상단 검색창: 입력 중 업무별 추천(API 호출 없음), 검색 버튼으로 업무 화면 이동. 홈 업무 카드 예시 버튼도 여기서 처리한다.
-const TASKS = { howothers: "통계목 검색", book: "예산서 조회", cases: "유사사업 검색", unit: "단가 검색", compare: "비교", terms: "예산서 용어" };
+// 공통 상단 검색창: 입력 중 업무별 추천(API 호출 없음), 검색 버튼으로 업무 화면 이동.
+const TASKS = { howothers: "통계목 검색", book: "세부사업 조회", cases: "유사사업 검색", unit: "단가 검색", compare: "비교", terms: "예산서 용어" };
 const OUT_OF_SCOPE = /(^|\s)(전용|이용|이월|결산)(\s|$)|집행\s?가능/;
 
 // 업무 화면 주소. gov 는 자치단체 코드 목록
@@ -40,7 +40,7 @@ else (() => {
   function suggest() {  // 이름이 같은 자치단체가 여럿일 때만: 어느 곳인지 고르는 목록
     const r = routeQuery(q.value.trim(), govs, terms);
     if (!r.choices) return hide();
-    sug.innerHTML = r.choices.map(([c, n]) => `<button type="button" data-g="${c}">${esc(n)} 예산서 조회</button>`).join("");
+    sug.innerHTML = r.choices.map(([c, n]) => `<button type="button" data-g="${c}">${esc(n)} 세부사업 조회</button>`).join("");
     sug.hidden = false;
   }
 
@@ -75,13 +75,6 @@ else (() => {
       $("q-note").hidden = false;
       $("q-note").insertAdjacentHTML("beforeend", ` <a href="${taskHash(second, r)}">'${esc(r.text)}' ${TASKS[second]} 결과 보기</a>`);
     }
-  });
-
-  $("home-cards").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-task]"); if (!b) return;
-    q.value = b.dataset.q || "";
-    note("");
-    go(b.dataset.task, { text: b.dataset.q || "" });
   });
 
   // 합본 예산서 다운로드: 지역명 칸에 자치단체가 1곳일 때
