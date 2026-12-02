@@ -227,7 +227,12 @@ tr.base td, .sizes .box.total { background: var(--soft); }
 .qbtn, #ho-f, #p-form, .hrow { flex-wrap: wrap; }
 #ho-f label { flex: 1 1 240px; } #ho-f label input, #ho-f label select { flex: 1; min-width: 0; }
 #p-form #p-q { flex: 1 1 100%; } #p-form label { flex: 1 1 160px; display: inline-flex; gap: 6px; align-items: center; } #p-form label select { flex: 1; min-width: 0; }
-#ai-url { overflow-wrap: anywhere; } canvas { max-width: 100%; }
+#ai-url { overflow-wrap: anywhere; }
+/* 검토 포인트 */
+[data-tab="review"] h3 { font-size: 16px; margin: 24px 0 4px; } .rsel label { display: inline-flex; gap: 6px; align-items: center; } .rsel select { min-width: 0; max-width: 100%; }
+.rsum { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; } .rsum .rk { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--muted); }
+.rsum .rk b { display: block; font-size: 22px; color: var(--fg); font-weight: 600; } #r-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#r-unit td, #r-pc td, #r-chg td { white-space: nowrap; } #r-chg td:first-child { white-space: normal; min-width: 160px; } #r-chg tr.rl { cursor: pointer; } #r-chg tr.rl:hover td { background: var(--soft); } .rq { padding-left: 20px; } .rq li { margin: 6px 0; } canvas { max-width: 100%; }
 .card.ov { margin-bottom: 16px; } #o-table td:first-child, #o-biz td:nth-child(2) { white-space: nowrap; } #o-biz td:nth-child(3), #o-biz td:nth-child(4) { min-width: 150px; } .ov-head { margin-bottom: 16px; } .ov-head .hrow label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
 /* 새로고침 때 홈 검색창, 홈 화면이 다른 탭에서 잠깐 보이지 않게(스크립트·자료를 받기 전) */
 html:not([data-tab="home"]) #q-form, html:not([data-tab="home"]) section[data-tab="home"] { display: none; } .grid2 > *, .kpis > * { min-width: 0; }
@@ -285,6 +290,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <a href="#cases" data-tab="cases">유사사업 검색</a>
     <a href="#unit" data-tab="unit">단가 검색</a>
     <a href="#compare" data-tab="compare">비교</a>
+    <a href="#review" data-tab="review">검토 포인트</a>
     <a href="#terms" data-tab="terms">예산서 용어</a>
   </nav>
   <div id="q-note" class="m" hidden></div>
@@ -406,6 +412,24 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <div class="scroll"><table id="cmp-ver"></table></div>
     <p class="note">내시 금액과 결산 금액은 이 자료에 없습니다.</p>
   </section>
+  </section>
+  <section data-tab="review" class="card" hidden>
+    <div class="hrow"><h2>검토 포인트</h2><button type="button" class="btn" id="r-md">Markdown 다운로드</button></div>
+    <div class="row rsel"><label>자치단체 <select id="r-gov" aria-label="자치단체"></select></label><span class="m" id="r-peers"></span></div>
+    <div class="rsum" id="r-sum" role="status"></div>
+    <h3>1. 추경으로 크게 바뀐 사업</h3>
+    <p class="m">당초 0원에서 추경으로 생긴 사업, 최종 0원이 된 사업, 당초 대비 50% 이상 늘거나 줄어든 사업입니다. 증감액 1천만원 미만은 뺐습니다.</p>
+    <div class="tmodes" id="r-kinds"></div>
+    <div class="scroll"><table id="r-chg"></table></div><p class="m" id="r-chg-n"></p>
+    <h3>2. 유사단체보다 1인당 많은 항목</h3>
+    <p class="m">재정공시 항목 가운데 1인당 금액이 유사단체 평균의 1.5배 이상인 항목입니다.</p>
+    <div class="scroll"><table id="r-pc"></table></div>
+    <h3>3. 단가가 높은 항목</h3>
+    <p class="m">대표 단가 8개(강사료, 위원회 수당, 기념품, 급식비, 국외여비, 심사수당, 통장 활동, 경로당 냉난방비) 가운데 이 자치단체 단가가 같은 단위의 전국 상위 25%를 넘는 항목입니다.</p>
+    <div class="scroll"><table id="r-unit"></table></div>
+    <h3>4. 검토 질문 예시</h3>
+    <ul class="rq" id="r-q"></ul>
+    <p class="m">자료에서 뽑은 검토 질문 예시이며, 적정성 판단은 예산편성 운영기준과 사업 내용에 따릅니다.</p>
   </section>
   <section data-tab="book" hidden>
   <section data-bk="search" class="card bsec">
@@ -559,6 +583,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
       <tr><td>비교</td><td>compare_peers</td><td>유사단체 비교</td></tr>
       <tr><td>비교</td><td>compare_versions</td><td>차수별 증감</td></tr>
       <tr><td>비교</td><td>government_summary</td><td>자치단체 요약(재정공시 형식)</td></tr>
+      <tr><td>비교</td><td>changes</td><td>추경으로 크게 바뀐 세부사업(추경 신규, 전액 감액, 50% 이상 증감)</td></tr>
     </table></div>
     <h3>API 및 데이터 다운로드</h3>
     <ul>
@@ -640,5 +665,6 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
 <script src="budget.js"></script>
 <script src="analysis.js"></script>
 <script src="summary.js"></script>
+<script src="review.js"></script>
 </body>
 </html>
