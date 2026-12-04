@@ -13,7 +13,7 @@ function rQuestion(x) {
     if (x.kind === "cut") return `${n}은(는) 당초 ${rWon(x.original)}이 최종 0원이 되었습니다. 전액 감액 사유와 사업 영향은 무엇인가요?`;
     return `${n}은(는) 당초 ${rWon(x.original)}에서 최종 ${rWon(x.final)}(${rRate(x.rate)})으로 ${x.kind === "up" ? "늘었습니다. 증액" : "줄었습니다. 감액"} 사유는 무엇인가요?`;
   }
-  if (x.t === "sim") return `${x.a.dept}의 ${x.a.business}와(과) ${x.b.dept}의 ${x.b.business}는 사업명이 비슷합니다. 내용이 겹치는지, 역할 분담이나 통합 검토 여부는 무엇인가요?`;
+  if (x.t === "sim") return `${x.a.dept}의 ${x.a.business}와(과) ${x.b.dept}의 ${x.b.business}은(는) 사업명이 비슷합니다. 내용이 겹치는지, 역할 분담이나 통합 검토 여부는 무엇인가요?`;
   if (x.t === "pc") return `${x.name} 1인당 금액이 ${Math.round(x.pc).toLocaleString("ko-KR")}원으로 유사단체 평균(${Math.round(x.peerPc).toLocaleString("ko-KR")}원)의 ${(x.pc / x.peerPc).toFixed(1)}배입니다. 규모가 큰 사유는 무엇인가요?`;
   return `${x.q} 단가가 ${x.units}당 ${Math.round(x.price).toLocaleString("ko-KR")}원으로 전국 상위 25% 기준(${Math.round(x.q3).toLocaleString("ko-KR")}원)을 넘습니다. 단가 산정 근거는 무엇인가요?`;
 }
