@@ -145,11 +145,12 @@ else (() => {
       unit: [1000, 1000000].includes(+p.get("a_unit")) ? +p.get("a_unit") : 1, dims: dims.length ? dims : ["gov"],
       col: isList() || p.get("a_col") === "-" ? "" : A_COLS.some((c) => c[0] && c[0] === p.get("a_col")) ? p.get("a_col") : "fund",
       f: jsn(p.get("a_f"), { dims: {}, amt: { conds: [], join: "and" } }), sort: TITLE[sp[0]] || sp[0] === "amt" ? { key: sp[0], dir: sp[1] === "-1" ? -1 : 1 } : null,
-      page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: null };
+      page: Math.max(0, (+p.get("a_page") || 1) - 1), upto: /^[0-6]$/.test(p.get("a_upto") || "") ? +p.get("a_upto") : null };
   }
   const filtersOf = (s) => ({ ...Object.fromEntries(Object.entries(s.like || {}).map(([k, v]) => [LIKE[k], v])), ...(s.all ? { nationwide: true } : {}), ...(s.gov.length ? { governments: s.gov } : {}), ...(s.uppers.length ? { upper: s.uppers } : {}),
     ...(Object.keys(s.pick).length ? { pick: s.pick } : {}), ...(s.aid ? { aid: s.aid } : {}), ...(s.upto != null ? { upto_supp: s.upto } : {}) });
   const fmt = (v, s) => (v ? Math.round(v / s.unit).toLocaleString("ko-KR") : v === 0 ? "0" : "");
+  const ntd = (v, s, c = "n") => `<td class="${c}"${s.unit > 1 && v ? ` title="${won(v)}"` : ""}>${fmt(v, s)}</td>`;  // 천원, 백만원은 반올림이라 원 금액을 마우스로
 
   async function load() {
     B = window.OVERVIEW || (window.OVERVIEW = await (await fetch("data/overview.json")).json());  // 자치단체 목록만 쓴다(biz.json 36MB 대신)
@@ -182,7 +183,7 @@ else (() => {
     const k = JSON.stringify(draftOf(s));
     if (k !== draftKey) { draftKey = k; draft = draftOf(s); } // 적용된 조건이 바뀌었을 때만 칸을 다시 채운다(정렬, 쪽 이동은 고치던 칸 유지)
     drawFields();
-    $("aq-unit").value = String(s.unit); $("a-col").value = s.col || "-";
+    $("aq-unit").value = String(s.unit); $("aq-upto").value = s.upto == null ? "" : String(s.upto); $("a-col").value = s.col || "-";
     $("a-dims").querySelectorAll("input").forEach((i) => (i.checked = s.dims.includes(i.value)));
   }
 
@@ -207,7 +208,7 @@ else (() => {
     const rows = sortRows(filterRows(built.rows, s.f), s.dims, s.sort), cols = colValues(rows), disp = withSubtotals(rows, isList() ? [] : s.dims); // 목록은 소계 없이
     window._ana = { rows, cols, dims: s.dims, unit: s.unit };
     const pages = Math.max(1, Math.ceil((disp.length - 1) / PAGE)), page = Math.min(s.page, pages - 1);
-    $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}행, 예산합계 ${short(disp[0].amt)}` + (s.unit > 1 ? `, 단위 ${s.unit === 1000 ? "천원" : "백만원"}` : "");
+    $("a-head").textContent = `총 ${rows.length.toLocaleString("ko-KR")}행, 예산합계 ${short(disp[0].amt)}` + (s.upto != null ? `, 기준 ${s.upto ? s.upto + "차 추경까지" : "본예산"}` : "") + (s.unit > 1 ? `, 단위 ${s.unit === 1000 ? "천원" : "백만원"}(반올림이라 합계와 아래 행의 합이 다를 수 있음, 칸에 마우스를 올리면 원 단위)` : "");
     if (!rows.length) { $("a-head").textContent = "조건에 맞는 자료가 없습니다."; $("a-table").innerHTML = ""; $("a-pager").innerHTML = ""; return; }
     drawTable(s, [disp[0], ...disp.slice(1 + page * PAGE, 1 + (page + 1) * PAGE)], cols);
     requestAnimationFrame(fit); // 표를 그린 뒤 높이를 잰다
@@ -221,19 +222,19 @@ else (() => {
     let h = "<thead><tr>" + s.dims.map((d) => `<th>${TITLE[d]} ${hb(d, TITLE[d])}</th>`).join("") +
       `<th class="sum">예산합계 <button type="button" class="${amtOn ? "on" : ""}" data-f="amt" aria-label="예산합계 거르기">▽</button><button type="button" class="${s.sort && s.sort.key === "amt" ? "on" : ""}" data-s="amt" aria-label="금액순 정렬">${sortMark("amt")}</button></th>` +
       cols.map((c) => `<th>${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
-    const sk = s.dims.indexOf(subLevel(s.dims)), money = (x) => `${cols.map((c) => `<td class="n">${fmt(x.cols[c] || 0, s)}</td>`).join("")}`;
+    const sk = s.dims.indexOf(subLevel(s.dims)), money = (x) => `${cols.map((c) => ntd(x.cols[c] || 0, s)).join("")}`;
     let prev = null;
     disp.forEach((x, i) => {
-      if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`; return; }
+      if (x.t === "total") { h += `<tr class="tot"><td colspan="${s.dims.length}">${x.label}</td>${ntd(x.amt, s, "n sum")}${money(x)}</tr>`; return; }
       const r = x.row, same = (k) => !isList() && prev && s.dims.slice(0, k + 1).every((d) => (d === "biz" ? prev.biz === r.biz && prev.v.biz === r.v.biz : prev.v[d] === r.v[d]));
       if (x.t === "sub") {
         h += `<tr class="sub${sub(r) ? " rl" : ""}" data-b="${sub(r) ? r.biz : ""}"${sub(r) ? ' tabindex="0"' : ""}>${s.dims.slice(0, sk).map((d, k) => `<td class="${same(k) ? "e" : ""}">${same(k) ? "" : esc(r.v[d])}</td>`).join("")}` +
-          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td><td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+          `<td colspan="${s.dims.length - sk}">${esc(x.label)}</td>${ntd(x.amt, s, "n sum")}${money(x)}</tr>`;
         prev = { v: Object.fromEntries(s.dims.slice(0, sk + 1).map((d) => [d, r.v[d]])), biz: r.biz };
         return;
       }
       h += `<tr${r.biz != null ? ` class="rl" data-b="${r.biz}" tabindex="0"` : ""}>${s.dims.map((d, k) => { const e = same(k); return `<td class="${WRAP[d] || ""}${e ? " e" : ""}">${e ? "" : esc(r.v[d])}</td>`; }).join("")}` +
-        `<td class="n sum">${fmt(x.amt, s)}</td>${money(x)}</tr>`;
+        `${ntd(x.amt, s, "n sum")}${money(x)}</tr>`;
       prev = r;
     });
     $("a-table").innerHTML = h + "</tbody>";
@@ -371,6 +372,7 @@ else (() => {
     if (b.dataset.c) openPick(b.dataset.c);
   };
   document.addEventListener("click", (e) => { if (!e.target.closest("#aq-grid")) { const m = $("aq-menu"); if (m) m.hidden = true; } });
+  $("aq-upto").onchange = (e) => setParams({ a_upto: e.target.value, a_page: "" }); // 차수 기준은 다시 조회
   $("aq-unit").onchange = (e) => setParams({ a_unit: e.target.value === "1" ? "" : e.target.value }); // 단위는 표시만 바꾸므로 바로 적용
   $("aq").onsubmit = (e) => e.preventDefault();
   $("aq-reset").onclick = () => { const d = draftOf(state()); d.pick = {}; d.like = {}; d.aid = ""; apply(d); };  // 지역은 둔다
@@ -440,7 +442,7 @@ else (() => {
     }
     const pick = { ...s.pick }, like = { ...s.like };
     dims.forEach((d) => { delete pick[d]; delete like[d]; });
-    const body = { dims, filters: filtersOf({ ...s, pick, like, upto: null }) }, k = JSON.stringify(body);
+    const body = { dims, filters: filtersOf({ ...s, pick, like }) }, k = JSON.stringify(body);
     if (!tcache.has(k)) tcache.set(k, post("/api/tree", body, 40000).then((r) => { if (r.error) throw new Error(r.error); return r; }).catch((e) => { tcache.delete(k); throw e; }));
     const r = await tcache.get(k);
     return { root: nest(r.rows.map((x) => ({ path: x.slice(0, dims.length), amt: x[dims.length], n: x[dims.length + 1], nb: x[dims.length + 2] })), dims), more: r.more };
@@ -482,7 +484,7 @@ else (() => {
     const share = troot.a ? ` 분류 전체의 ${pct(n.a / troot.a)}입니다.` : "";
     box.innerHTML = `<ol class="crumb" aria-label="경로">${crumbs.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>` +
       `<div class="dt"><h3>${esc(n.label)}</h3><span class="badge">${LV_T[lvs[lvs.length - 1]]}</span>${dims[0] === "region" ? "" : '<button type="button" class="chip" id="a-tclear">선택 해제</button>'}</div>` +
-      `<p class="m">최종예산 ${short(n.a)}원${n.nb ? `, 세부사업 ${n.nb.toLocaleString("ko-KR")}개` : ""}.${share}</p>`;
+      `<p class="m">${dims[0] !== "region" && s.upto != null ? (s.upto ? s.upto + "차 추경까지" : "본예산") : "최종예산"} ${short(n.a)}원${n.nb ? `, 세부사업 ${n.nb.toLocaleString("ko-KR")}개` : ""}.${share}</p>`;
     box.hidden = false;
   }
   async function drawTree(force) {

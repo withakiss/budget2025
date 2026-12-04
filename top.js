@@ -83,7 +83,7 @@ else (() => {
     if (!code) { $("bk-msg").textContent = "지역명에서 자치단체를 1개 고르고 조회한 뒤 다운로드하세요."; return; }
     $("bk-msg").textContent = "파일을 만드는 중입니다(10초 내외).";
     try {  // 오류(사용량 한도 등)는 JSON 이라 화면을 바꾸지 않고 안내로 보여 준다
-      const r = await fetch(`${API}/api/book.xlsx?code=${code}`);
+      const u = params().get("a_upto") || "", r = await fetch(`${API}/api/book.xlsx?code=${code}${/^[0-6]$/.test(u) ? "&upto=" + u : ""}`);  // 차수 기준을 따른다
       if (!r.ok) { const j = await r.json().catch(() => ({})); $("bk-msg").textContent = j.error || "다운로드하지 못했습니다."; return; }
       const name = decodeURIComponent((r.headers.get("Content-Disposition") || "").split("UTF-8''")[1] || "세출예산서.xlsx");
       const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click(); URL.revokeObjectURL(a.href);

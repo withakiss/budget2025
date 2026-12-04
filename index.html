@@ -522,7 +522,7 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <div class="adetail" id="a-detail" hidden aria-live="polite"></div>
     <form id="aq" role="search" aria-label="산출근거 분석 조건">
       <div class="qbar" id="aq-grid"></div>
-      <div class="qbtn"><button type="button" class="btn" id="aq-reset" hidden>조건 지우기</button><label class="unit">단위 <select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label><button type="button" class="btn" id="a-csv">CSV</button><button type="button" class="btn" id="bk-xlsx">합본 예산서(xlsx)</button></div>
+      <div class="qbtn"><button type="button" class="btn" id="aq-reset" hidden>조건 지우기</button><label class="unit" title="n차 추경까지: 그 추경 확정일까지 바뀐 금액을 더합니다. 추경 횟수가 n번보다 적은 자치단체는 최종과 같습니다.">기준 <select id="aq-upto"><option value="">최종</option><option value="0">본예산</option><option value="1">1차 추경까지</option><option value="2">2차 추경까지</option><option value="3">3차 추경까지</option><option value="4">4차 추경까지</option><option value="5">5차 추경까지</option><option value="6">6차 추경까지</option></select></label><label class="unit">단위 <select id="aq-unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option></select></label><button type="button" class="btn" id="a-csv">CSV</button><button type="button" class="btn" id="bk-xlsx">합본 예산서(xlsx)</button></div>
       <div class="m" id="bk-msg" role="status"></div>
     </form>
     <div class="row arow"><span class="m" id="a-head" role="status"></span><span id="a-pager"></span>
@@ -678,6 +678,9 @@ button.qchip { padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer;
     <h3>바뀐 것</h3>
     <div class="scroll"><table class="hist">
       <tr><th>날짜</th><th>무엇</th><th>내용</th></tr>
+      <tr><td>2026-12-04</td><td>차수 기준</td><td>세부사업 조회와 산출근거 분석에서 최종, 본예산, 1~6차 추경까지 중 기준을 고릅니다. 합본 예산서(xlsx)도 고른 기준을 따릅니다.</td></tr>
+      <tr><td>2026-12-04</td><td>천원, 백만원 표시</td><td>반올림이라 소계와 아래 행의 합이 다를 수 있어 안내를 붙였습니다. 금액 칸에 마우스를 올리면 원 단위가 보입니다.</td></tr>
+      <tr><td>2026-12-04</td><td>노인 돌봄 테마</td><td>노인일자리처럼 사업명에 일자리가 들어간 사업을 뺐습니다(일자리 테마와 겹침). 전국 16.8조에서 10.1조로 바뀌었습니다.</td></tr>
       <tr><td>2026-12-02</td><td>정책 테마</td><td>개요에 저출생, 보육, 노인 돌봄, 청년, 일자리, 탄소중립, 재난 대응, 인구감소 대응 8개 테마의 최종예산과 시도별 비중을 더했습니다. 테마를 누르면 사업 목록을 봅니다.</td></tr>
       <tr><td>2026-12-02</td><td>검토 포인트</td><td>같은 자치단체에서 다른 부서가 하는 사업명이 비슷한 사업 짝을 더했습니다. MCP 도구 similar_within도 더했습니다.</td></tr>
       <tr><td>2026-12-02</td><td>검색 문법</td><td>띄어쓰기는 모두, | 는 하나라도, -키워드는 빼기, "구문"은 그대로 찾습니다. 세부사업 조회와 산출근거 분석의 포함 조건, 통계목 검색, 단가 검색에 씁니다.</td></tr>
